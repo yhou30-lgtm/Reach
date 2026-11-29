@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reach: networking tools for students</title>
+<meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Your data stays in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="logo" href="#/">Reach</a>
+    <nav aria-label="Main">
+      <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+      <a href="#/writer" data-nav="writer">Email writer</a>
+      <a href="#/templates" data-nav="templates">Templates</a>
+      <a href="#/contacts" data-nav="contacts">Contacts</a>
+      <a href="#/followups" data-nav="followups">Follow-ups <span id="due-count" class="count" hidden></span></a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- HOME -->
+<section data-view="home">
+  <div class="hero">
+    <div>
+      <h1>Cold email to follow&#8209;up, in one place.</h1>
+      <p class="lede">Built for students who are starting to network. Templates for each situation, an email writer, a contact log and reminders. Everything you type stays in your browser.</p>
+      <a class="btn" href="#/writer">Open the email writer</a>
+    </div>
+    <div class="app" aria-label="Example of the email writer">
+      <div class="apptabs"><span class="on">Email writer</span><span>Templates</span><span>Contacts</span><span>Follow-ups</span></div>
+      <div class="in">
+        <div class="row"><div class="fld"><small>Recipient</small>Jane Doe</div><div class="fld"><small>Firm</small>Example Capital</div></div>
+        <div class="row"><div class="fld"><small>Connection</small>Same college</div><div class="fld"><small>Ask</small>20 minute call</div></div>
+        <div class="out">Dear Jane Doe, My name is Sam Lee, and I am a first-year student studying economics. I saw that you also attended my college, and that you now work at Example Capital. Would you have about 20 minutes in the next few weeks for a short call?</div>
+        <p class="muted small">Example with made-up names.</p>
+      </div>
+    </div>
+  </div>
+
+  <h2>How it works</h2>
+  <div class="steps">
+    <div><b>1. Pick a situation</b><p>Alumni outreach, referral, informational interview, thank you.</p></div>
+    <div><b>2. Write the email</b><p>Answer a few questions. Edit the draft before you send it.</p></div>
+    <div><b>3. Log the person</b><p>Name, firm, LinkedIn, phone and what you talked about.</p></div>
+    <div><b>4. Follow up</b><p>Set a date. See what is overdue and get a draft message.</p></div>
+  </div>
+
+  <h2>Your data stays with you</h2>
+  <p class="prose">Contacts and notes are saved only in this browser, on this device. Nothing is sent to a server, and there are no accounts. Because of that, clear your browser data and the contacts are gone, so use <b>Export CSV</b> on the Contacts page now and then as a backup. You can erase everything at any time from the Contacts page.</p>
+</section>
+
+<!-- WRITER -->
+<section data-view="writer" hidden>
+  <h1 class="pagetitle">Email writer</h1>
+  <p class="lede small">Answer the questions. The draft updates as you type. Anything in [brackets] still needs your input.</p>
+  <div class="split">
+    <form id="writer-form" autocomplete="off">
+      <fieldset>
+        <legend>About you</legend>
+        <label>Your name<input name="yourName" placeholder="Sam Lee"></label>
+        <label>Who you are<input name="about" placeholder="a first-year student at [college] studying economics"></label>
+      </fieldset>
+      <fieldset>
+        <legend>The person</legend>
+        <label>Their name<input name="toName" placeholder="Jane Doe"></label>
+        <div class="two">
+          <label>Firm<input name="toFirm" placeholder="Example Capital"></label>
+          <label>Role<input name="toRole" placeholder="Associate"></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Make it specific (optional)</legend>
+        <label>Something of theirs you noticed<input name="theirWork" placeholder="your talk on valuation"></label>
+        <label>Their background<input name="theirBackground" placeholder="worked in equity research before banking"></label>
+        <label>An interest you share<input name="sharedInterest" placeholder="the stock market"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Why you are writing</legend>
+        <label>How you are connected
+          <select name="connType">
+            <option value="alumni">Same school or alumni</option>
+            <option value="referral">Someone suggested I write</option>
+            <option value="event">We met at an event</option>
+            <option value="cold">No connection yet</option>
+          </select>
+        </label>
+        <label id="conn-detail-label">Detail<input name="connDetail"></label>
+        <label>What you are interested in<input name="why" placeholder="investment banking"></label>
+        <label>What you are asking for
+          <select name="ask">
+            <option value="call">A short call (about 20 minutes)</option>
+            <option value="advice">Advice by email</option>
+            <option value="resume">Feedback on my resume</option>
+            <option value="referral">Guidance on applying, and a referral if they think it fits</option>
+          </select>
+        </label>
+        <div class="two">
+          <label>Tone
+            <select name="tone"><option value="professional">Professional</option><option value="conversational">Conversational</option></select>
+          </label>
+          <label>Length
+            <select name="len"><option value="short">Short</option><option value="standard">Standard</option></select>
+          </label>
+        </div>
+      </fieldset>
+    </form>
+    <div class="result">
+      <label>Subject<input id="out-subject"></label>
+      <label>Email (you can edit it here)<textarea id="out-body" rows="16"></textarea></label>
+      <p id="out-warn" class="warn" hidden></p>
+      <div class="actions">
+        <button class="btn" id="copy-email" type="button">Copy email</button>
+        <button class="btn ghost" id="save-contact" type="button">Save as contact</button>
+        <button class="btn ghost" id="regen" type="button">Reset draft</button>
+      </div>
+      <div class="variants" role="group" aria-label="Draft options">
+        <span class="muted small">Version</span>
+        <button class="chip on" type="button" data-variant="0">1</button>
+        <button class="chip" type="button" data-variant="1">2</button>
+        <button class="chip" type="button" data-variant="2">3</button>
+        <button class="chip" type="button" id="shorter">Make it shorter</button>
+        <button class="chip" type="button" id="chatty">More conversational</button>
+      </div>
+      <p class="muted small">Check names and facts before sending. The draft only uses what you typed.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TEMPLATES -->
+<section data-view="templates" hidden>
+  <h1 class="pagetitle">Templates</h1>
+  <p class="lede small">Starting points for common situations. Replace everything in [brackets], then make it sound like you.</p>
+  <div id="tpl-filters" class="chips"></div>
+  <div id="tpl-list"></div>
+</section>
+
+<!-- CONTACTS -->
+<section data-view="contacts" hidden>
+  <div class="headrow">
+    <h1 class="pagetitle">Contacts</h1>
+    <div class="actions">
+      <button class="btn" id="add-contact" type="button">Add contact</button>
+    </div>
+  </div>
+  <div class="filters">
+    <input id="c-search" type="search" placeholder="Search name, firm, notes" aria-label="Search contacts">
+    <select id="c-status" aria-label="Filter by status"><option value="">All statuses</option></select>
+    <select id="c-sort" aria-label="Sort contacts">
+      <option value="followup">Sort: next follow-up</option>
+      <option value="name">Sort: name</option>
+      <option value="recent">Sort: last talked</option>
+    </select>
+  </div>
+  <div class="scroll"><table id="c-table">
+    <thead><tr><th>Name</th><th>Firm and role</th><th>Status</th><th>Last talked</th><th>Next follow-up</th><th>Notes</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <p id="c-empty" class="empty" hidden>No contacts yet. Add one, or save a person from the email writer.</p>
+  <div class="tools">
+    <button class="btn ghost" id="export-csv" type="button">Export CSV</button>
+    <label class="btn ghost filebtn">Import CSV<input id="import-csv" type="file" accept=".csv,text/csv" hidden></label>
+    <button class="btn danger" id="wipe" type="button">Delete all my data</button>
+  </div>
+  <p class="muted small">Saved only in this browser. Export a CSV for a backup.</p>
+</section>
+
+<!-- DASHBOARD -->
+<section data-view="dashboard" hidden>
+  <h1 class="pagetitle">Dashboard</h1>
+  <p class="lede small">Counts come from what you log. If you do not record replies and chats, the numbers will be low.</p>
+  <div id="dash-stats" class="stats"></div>
+  <h2 class="h2s">Recent activity</h2>
+  <div id="dash-recent"></div>
+</section>
+
+<!-- PROFILE -->
+<section data-view="profile" hidden>
+  <p class="small"><a href="#/contacts">&larr; All contacts</a></p>
+  <div id="profile-body"></div>
+</section>
+
+<!-- FOLLOW-UPS -->
+<section data-view="followups" hidden>
+  <h1 class="pagetitle">Follow-ups</h1>
+  <div id="fu-list"></div>
+</section>
+
+</main>
+
+<dialog id="contact-dialog">
+  <form method="dialog" id="contact-form">
+    <h2 id="dlg-title">Add contact</h2>
+    <input type="hidden" name="id">
+    <div class="two">
+      <label>Name<input name="name" required></label>
+      <label>Firm<input name="firm"></label>
+    </div>
+    <div class="two">
+      <label>Role<input name="role"></label>
+      <label>Industry<input name="industry" placeholder="Investment banking"></label>
+    </div>
+    <div class="two">
+      <label>Email<input name="email" type="email"></label>
+      <label>Phone<input name="phone" type="tel"></label>
+    </div>
+    <label>LinkedIn URL<input name="linkedin" type="url" placeholder="https://www.linkedin.com/in/..."></label>
+    <div class="two">
+      <label>Status<select name="status"></select></label>
+      <label>First contacted<input name="firstContact" type="date"></label>
+    </div>
+    <div class="two">
+      <label>Last talked<input name="lastContact" type="date"></label>
+      <label>Next follow-up<input name="nextFollowUp" type="date"></label>
+    </div>
+    <label>Notes<textarea name="notes" rows="4" placeholder="What you talked about, advice given, what to do next"></textarea></label>
+    <div class="actions">
+      <button class="btn" value="save" type="submit">Save</button>
+      <button class="btn ghost" value="cancel" type="button" id="dlg-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<footer class="wrap foot"><p class="muted small">Reach is a working name. Contacts and notes are saved only in your browser.</p></footer>
+
+<script src="templates.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
