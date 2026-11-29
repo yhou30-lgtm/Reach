@@ -104,6 +104,38 @@ td a{color:var(--accent)}
 .fu .draft{margin-top:10px}
 .fu textarea{min-height:140px}
 
+/* motion (all of it is switched off for people who ask for reduced motion) */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes blink{50%{opacity:0}}
+section[data-view]:not([hidden]){animation:rise .35s ease both}
+.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease;transition-delay:var(--d,0s)}
+.js .reveal.in{opacity:1;transform:none}
+.btn{transition:transform .15s ease,filter .15s ease,background-color .15s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:none}
+.caret{display:inline-block;width:2px;height:1em;background:var(--accent);margin-left:1px;vertical-align:text-bottom;animation:blink 1s steps(1) infinite}
+.tl{position:relative}
+.tl::before{content:"";position:absolute;left:0;top:0;bottom:0;width:2px;background:var(--line);transform-origin:top;animation:grow .7s ease both}
+.tl li{animation:rise .45s ease both;animation-delay:calc(var(--i,0) * 90ms + .15s)}
+.stat{animation:rise .5s ease both;animation-delay:calc(var(--i,0) * 60ms)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .js .reveal{opacity:1;transform:none}
+}
+
+/* campus pictures (home page) */
+.campus{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.campus figure{position:relative;overflow:hidden;border-radius:8px;background:var(--soft);aspect-ratio:4/3;margin:0}
+.campus figure:first-child{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
+.campus img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .7s ease}
+.campus figure:hover img{transform:scale(1.05)}
+.campus figcaption{position:absolute;left:10px;bottom:10px;background:rgba(15,27,45,.78);color:#fff;font-size:13px;font-weight:500;padding:4px 10px;border-radius:4px}
+.credits{margin-top:14px;font-size:13px;color:var(--muted)}
+.credits summary{cursor:pointer}
+.credits ul{margin:8px 0 0 18px;line-height:1.7}
+.credits a{color:var(--accent)}
+
 /* writer variants */
 .variants{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
 
@@ -123,9 +155,9 @@ td a{color:var(--accent)}
 .pmeta{display:flex;gap:10px 22px;flex-wrap:wrap;margin:12px 0 4px;font-size:14px}
 .pmeta a{color:var(--accent)}
 .pnotes{margin-top:14px;max-width:680px;white-space:pre-wrap;color:var(--muted)}
-.tl{list-style:none;border-left:2px solid var(--line);margin:8px 0 0 6px;padding:0}
+.tl{list-style:none;margin:8px 0 0 6px;padding:0}
 .tl li{position:relative;padding:0 0 18px 20px}
-.tl li::before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
+.tl li::before{content:"";position:absolute;left:-5px;top:6px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--accent)}
 .tl .tdate{font-size:13px;color:var(--muted)}
 .tl .ttype{font-weight:600}
 .tl .ttext{color:var(--muted);white-space:pre-wrap;max-width:620px}
@@ -151,6 +183,8 @@ dialog label:first-of-type{margin-top:8px}
  .two{grid-template-columns:1fr}
  .row{grid-template-columns:1fr}
  .stats{grid-template-columns:1fr 1fr;gap:0 18px}
+ .campus{grid-template-columns:1fr 1fr}
+ .campus figure:first-child{grid-row:auto;aspect-ratio:4/3}
  .pname{font-size:28px}
  .pagetitle{font-size:28px}
  nav{gap:14px}

@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
 <header class="top">
@@ -38,22 +39,43 @@
       <div class="in">
         <div class="row"><div class="fld"><small>Recipient</small>Jane Doe</div><div class="fld"><small>Firm</small>Example Capital</div></div>
         <div class="row"><div class="fld"><small>Connection</small>Same college</div><div class="fld"><small>Ask</small>20 minute call</div></div>
-        <div class="out">Dear Jane Doe, My name is Sam Lee, and I am a first-year student studying economics. I saw that you also attended my college, and that you now work at Example Capital. Would you have about 20 minutes in the next few weeks for a short call?</div>
+        <div class="out" id="demo-out">Dear Jane Doe, My name is Sam Lee, and I am a first-year student studying economics. I saw that you also attended my college, and that you now work at Example Capital. Would you have about 20 minutes in the next few weeks for a short call?</div>
         <p class="muted small">Example with made-up names.</p>
       </div>
     </div>
   </div>
 
-  <h2>How it works</h2>
+  <h2 class="reveal">Made with the 5Cs in mind</h2>
+  <p class="prose reveal" style="margin-bottom:18px">Claremont McKenna, Pomona, Scripps, Harvey Mudd and Pitzer. The tools work for students at any school.</p>
+  <div class="campus">
+    <figure class="reveal"><img src="images/cmc.jpg" width="1280" height="960" loading="lazy" alt="A fountain and walkways on the Claremont McKenna College campus, with trees and lawns beyond"><figcaption>Claremont McKenna</figcaption></figure>
+    <figure class="reveal" style="--d:.08s"><img src="images/pomona.jpg" width="1280" height="960" loading="lazy" alt="Bridges Hall of Music at Pomona College, a stucco building with a red tile roof"><figcaption>Pomona</figcaption></figure>
+    <figure class="reveal" style="--d:.16s"><img src="images/scripps.jpg" width="1280" height="960" loading="lazy" alt="Seal Courtyard at Scripps College, a brick courtyard with trees and a pond"><figcaption>Scripps</figcaption></figure>
+    <figure class="reveal" style="--d:.24s"><img src="images/mudd.jpg" width="1280" height="840" loading="lazy" alt="The Harvey Mudd College entrance sign with a campus building behind it"><figcaption>Harvey Mudd</figcaption></figure>
+    <figure class="reveal" style="--d:.32s"><img src="images/pitzer.jpg" width="1280" height="857" loading="lazy" alt="The Grove House at Pitzer College among palm trees and desert plants"><figcaption>Pitzer</figcaption></figure>
+  </div>
+  <details class="credits">
+    <summary>Photo credits</summary>
+    <ul>
+      <li>Claremont McKenna: <a href="https://commons.wikimedia.org/wiki/File:Claremont_Mckenna_College_campus.jpg">Claremont Mckenna College campus</a> by Sdkb, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li>
+      <li>Pomona: <a href="https://commons.wikimedia.org/wiki/File:Bridges_Hall_of_Music,_Pomona_College_in_November_2021.jpg">Bridges Hall of Music, Pomona College in November 2021</a> by Adam Jones, <a href="https://creativecommons.org/licenses/by/2.0">CC BY 2.0</a></li>
+      <li>Scripps: <a href="https://commons.wikimedia.org/wiki/File:Seal_Courtyard,_Scripps_College.jpg">Seal Courtyard, Scripps College</a> by Sdkb, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li>
+      <li>Harvey Mudd: <a href="https://commons.wikimedia.org/wiki/File:Hmc-dartmouth_entrance.jpg">Hmc-dartmouth entrance</a> by Imagine (English Wikipedia), <a href="https://creativecommons.org/licenses/by/2.5">CC BY 2.5</a></li>
+      <li>Pitzer: <a href="https://commons.wikimedia.org/wiki/File:Cat-Grove-House.jpg">Cat-Grove-House</a> by Lauriealosh, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li>
+    </ul>
+    <p>All five are from Wikimedia Commons. They were resized for the web, and the page crops them to fit. Copies of the CC BY-SA photos stay under the same license.</p>
+  </details>
+
+  <h2 class="reveal">How it works</h2>
   <div class="steps">
-    <div><b>1. Pick a situation</b><p>Alumni outreach, referral, informational interview, thank you.</p></div>
-    <div><b>2. Write the email</b><p>Answer a few questions. Edit the draft before you send it.</p></div>
-    <div><b>3. Log the person</b><p>Name, firm, LinkedIn, phone and what you talked about.</p></div>
-    <div><b>4. Follow up</b><p>Set a date. See what is overdue and get a draft message.</p></div>
+    <div class="reveal"><b>1. Pick a situation</b><p>Alumni outreach, referral, informational interview, thank you.</p></div>
+    <div class="reveal" style="--d:.1s"><b>2. Write the email</b><p>Answer a few questions. Edit the draft before you send it.</p></div>
+    <div class="reveal" style="--d:.2s"><b>3. Log the person</b><p>Name, firm, LinkedIn, phone and what you talked about.</p></div>
+    <div class="reveal" style="--d:.3s"><b>4. Follow up</b><p>Set a date. See what is overdue and get a draft message.</p></div>
   </div>
 
-  <h2>Your data stays with you</h2>
-  <p class="prose">Contacts and notes are saved only in this browser, on this device. Nothing is sent to a server, and there are no accounts. Because of that, clear your browser data and the contacts are gone, so use <b>Export CSV</b> on the Contacts page now and then as a backup. You can erase everything at any time from the Contacts page.</p>
+  <h2 class="reveal">Your data stays with you</h2>
+  <p class="prose reveal">Contacts and notes are saved only in this browser, on this device. Nothing is sent to a server, and there are no accounts. Because of that, clear your browser data and the contacts are gone, so use <b>Export CSV</b> on the Contacts page now and then as a backup. You can erase everything at any time from the Contacts page.</p>
 </section>
 
 <!-- WRITER -->

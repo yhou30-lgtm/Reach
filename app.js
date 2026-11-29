@@ -556,7 +556,7 @@ function renderProfile(id) {
   });
 
   const timeline = entries.length
-    ? h('ol', { class: 'tl' }, entries.map(e => h('li', {},
+    ? h('ol', { class: 'tl' }, entries.map((e, i) => h('li', { style: `--i:${i}` },
       h('div', { class: 'tdate' }, fmtDate(e.date),
         h('button', { class: 'del', type: 'button', onclick: () => {
           if (confirm('Remove this entry from the timeline?')) update(c.id, x => { x.history = x.history.filter(y => y.id !== e.id); });
@@ -598,8 +598,9 @@ function renderDashboard() {
     [pending.length, 'Follow-ups pending', overdue.length ? `${overdue.length} overdue` : ''],
     [count('Follow-up sent'), 'Follow-ups sent', '']
   ];
-  $('#dash-stats').replaceChildren(...stats.map(([n, l, d]) =>
-    h('div', { class: 'stat' }, h('div', { class: 'n' }, String(n)), h('div', { class: 'l' }, l), d ? h('div', { class: 'd' }, d) : null)));
+  $('#dash-stats').replaceChildren(...stats.map(([n, l, d], i) =>
+    h('div', { class: 'stat', style: `--i:${i}` }, h('div', { class: 'n' }, String(n)), h('div', { class: 'l' }, l), d ? h('div', { class: 'd' }, d) : null)));
+  $$('#dash-stats .n').forEach(countUp);
   const recent = all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   $('#dash-recent').replaceChildren(...(recent.length
     ? recent.map(e => h('div', { class: 'act' },
@@ -617,6 +618,57 @@ function updateBadge() {
   b.textContent = n;
 }
 
+/* ---------- motion ---------- */
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function countUp(el) {
+  const target = Number(el.textContent);
+  if (reduceMotion || !Number.isInteger(target) || target < 1) return;
+  const start = performance.now(), ms = 700;
+  const tick = now => {
+    const p = Math.min(1, (now - start) / ms);
+    el.textContent = String(Math.round(target * (1 - Math.pow(1 - p, 3))));
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  el.textContent = '0';
+  requestAnimationFrame(tick);
+}
+
+// Fades elements in when they scroll into view.
+const revealer = 'IntersectionObserver' in window
+  ? new IntersectionObserver(entries => entries.forEach(en => {
+      if (en.isIntersecting) { en.target.classList.add('in'); revealer.unobserve(en.target); }
+    }), { threshold: 0.12 })
+  : null;
+$$('.reveal').forEach(el => (revealer ? revealer.observe(el) : el.classList.add('in')));
+
+// Types the example email on the home page once it is visible.
+function typingDemo() {
+  const el = $('#demo-out');
+  if (!el || reduceMotion || !('IntersectionObserver' in window)) return;
+  const full = el.textContent;
+  el.style.minHeight = el.offsetHeight + 'px';
+  el.textContent = '';
+  const caret = h('span', { class: 'caret' });
+  el.append(caret);
+  const text = h('span');
+  el.insertBefore(text, caret);
+  const io = new IntersectionObserver(([en]) => {
+    if (!en.isIntersecting) return;
+    io.disconnect();
+    let i = 0;
+    const step = () => {
+      i = Math.min(full.length, i + 2);
+      text.textContent = full.slice(0, i);
+      if (i < full.length) setTimeout(step, 28);
+      else setTimeout(() => caret.remove(), 1500);
+    };
+    setTimeout(step, 500);
+  }, { threshold: 0.4 });
+  io.observe(el);
+}
+
 renderTemplates();
 render();
+typingDemo();
 })();
