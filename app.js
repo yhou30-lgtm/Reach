@@ -647,7 +647,7 @@ function renderProfile(id) {
       e.text ? h('div', { class: 'ttext' }, e.text) : null)))
     : h('p', { class: 'muted' }, 'Nothing logged yet. Add the first interaction below.');
 
-  root.replaceChildren(
+  root.replaceChildren(...[
     h('h1', { class: 'pname' }, c.name),
     h('div', { class: 'psub' }, [c.role, c.firm].filter(Boolean).join(' at ') + (c.industry ? ` (${c.industry})` : '')),
     h('div', { class: 'pmeta' }, statusTag(c),
@@ -660,7 +660,7 @@ function renderProfile(id) {
     d.box,
     h('h2', { class: 'h2s' }, 'Timeline'),
     timeline,
-    form);
+    form].filter(Boolean));
 }
 
 /* ---------- dashboard view ---------- */
@@ -847,7 +847,7 @@ function renderAccount() {
   const guestNote = contacts.length
     ? h('p', { class: 'muted small', style: 'margin-top:18px;max-width:420px' }, `You have ${contacts.length} contact${contacts.length === 1 ? '' : 's'} saved in this browser. After you sign in you can upload them to your account.`)
     : null;
-  root.replaceChildren(form, guestNote);
+  root.replaceChildren(...[form, guestNote].filter(Boolean));
 }
 
 /* ---------- motion ---------- */
