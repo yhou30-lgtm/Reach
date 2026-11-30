@@ -85,9 +85,20 @@ const loadGuest = () => { const l = load(KEY_CONTACTS, []); return (Array.isArra
 
 // Accounts: switched on only when config.js has a Supabase URL and key.
 const CFG = window.REACH_CONFIG || {};
-const sb = (CFG.supabaseUrl && CFG.supabaseKey && window.supabase)
-  ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
-  : null;
+let sbStartupError = '';
+const sb = (() => {
+  if (!(CFG.supabaseUrl && CFG.supabaseKey)) return null;
+  if (!window.supabase || !window.supabase.createClient) {
+    sbStartupError = 'Accounts are set up, but the sign-in code did not load (vendor/supabase.js). A browser extension, a network filter or an old cached copy can cause this. Try a private window.';
+    return null;
+  }
+  try {
+    return window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  } catch (e) {
+    sbStartupError = 'Accounts are set up, but sign-in failed to start: ' + (e && e.message ? e.message : 'unknown error');
+    return null;
+  }
+})();
 let user = null;            // the signed-in user, or null for guest mode
 let synced = new Map();     // contact id -> JSON last saved to the account
 let saveChain = Promise.resolve();
@@ -902,5 +913,6 @@ function typingDemo() {
 
 renderTemplates();
 render();
+if (sbStartupError) setSyncError(sbStartupError);
 typingDemo();
 })();
