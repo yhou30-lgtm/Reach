@@ -63,6 +63,15 @@ async function copyText(text, btn) {
     btn.textContent = 'Copied';
     setTimeout(() => { btn.textContent = old; }, 1400);
   }
+  toast('Copied to clipboard');
+}
+let toastTimer;
+function toast(msg) {
+  document.querySelectorAll('.toast').forEach(t => t.remove());
+  const t = h('div', { class: 'toast', role: 'status' }, msg);
+  document.body.append(t);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.remove(), 2200);
 }
 
 /* ---------- storage ---------- */
@@ -428,6 +437,7 @@ cf.addEventListener('submit', e => {
   pendingHistory = [];
   saveContacts();
   refreshAll();
+  toast('Contact saved');
 });
 $('#dlg-cancel').addEventListener('click', () => dlg.close());
 $('#add-contact').addEventListener('click', () => openContactDialog({ firstContact: today() }));
@@ -484,7 +494,7 @@ function renderContacts() {
       h('td', {}, h('div', { class: 'rowbtns' },
         h('a', { class: 'btn ghost sm', href: '#/contact/' + encodeURIComponent(c.id) }, 'Open'),
         h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openContactDialog(c) }, 'Edit'),
-        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => {
+        h('button', { class: 'btn ghost sm dangertext', type: 'button', onclick: () => {
           if (confirm(`Delete ${c.name}?`)) { contacts = contacts.filter(x => x.id !== c.id); saveContacts(); refreshAll(); }
         } }, 'Delete'))));
   }));
@@ -627,8 +637,9 @@ function renderFollowups() {
   const root = $('#fu-list');
   if (!active.length) {
     root.replaceChildren(h('p', { class: 'empty' }, contacts.length
-      ? 'No follow-ups are scheduled. Set a "Next follow-up" date on a contact.'
-      : 'No contacts yet. Add one on the Contacts page, or save a person from the email writer.'));
+      ? 'No follow-ups are scheduled. Open a contact and set a "Next follow-up" date. '
+      : 'No contacts yet. Write your first email, then save the person here to get reminders. ',
+      contacts.length ? h('a', { href: '#/contacts' }, 'Go to contacts') : h('a', { href: '#/writer' }, 'Open the email writer')));
     return;
   }
   root.replaceChildren(...groups.filter(g => g[1].length).map(([title, items]) =>
@@ -715,17 +726,28 @@ function renderDashboard() {
   const t = today();
   const pending = contacts.filter(c => c.nextFollowUp && c.status !== 'Inactive');
   const overdue = pending.filter(c => c.nextFollowUp < t);
+  const due = pending.filter(c => c.nextFollowUp <= t);
   const stats = [
-    [contacts.length, 'Contacts', ''],
-    [count('Emailed'), 'Emails sent', 'First emails logged on timelines'],
-    [emailed.length ? `${replied.length} of ${emailed.length}` : 'None yet', 'Replied', emailed.length ? `${Math.round(100 * replied.length / emailed.length)}% of people you emailed` : 'Log replies to see a rate'],
-    [count('Call or coffee chat'), 'Calls and coffee chats', ''],
-    [pending.length, 'Follow-ups pending', overdue.length ? `${overdue.length} overdue` : ''],
-    [count('Follow-up sent'), 'Follow-ups sent', '']
+    [contacts.length, 'Contacts', contacts.length ? '' : 'Add your first one'],
+    [count('Emailed'), 'Emails sent', 'Logged on timelines'],
+    [count('Call or coffee chat'), 'Conversations', emailed.length ? `${replied.length} of ${emailed.length} people you emailed replied` : 'Log replies to see a rate'],
+    [due.length, 'Follow-ups due', due.length ? (overdue.length ? `${overdue.length} overdue` : 'Due today') : 'All caught up']
   ];
   $('#dash-stats').replaceChildren(...stats.map(([n, l, d], i) =>
-    h('div', { class: 'stat', style: `--i:${i}` }, h('div', { class: 'n' }, String(n)), h('div', { class: 'l' }, l), d ? h('div', { class: 'd' }, d) : null)));
+    h('div', { class: 'stat', style: `--i:${i}` }, h('div', { class: 'n' }, String(n)), h('div', { class: 'l' }, l), d ? h('div', { class: 'd' + (l === 'Follow-ups due' && due.length ? ' warnd' : '') }, d) : null)));
   $$('#dash-stats .n').forEach(countUp);
+  const hr = new Date().getHours();
+  const first = ((profile.yourName || '').trim().split(/\s+/)[0] || '');
+  $('#dash-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  $('#dash-hello').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + first : ''}.`;
+  const rel = iso => iso < t ? 'Overdue' : iso === t ? 'Today' : iso === addDays(t, 1) ? 'Tomorrow' : fmtDate(iso);
+  const next3 = pending.slice().sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)).slice(0, 3);
+  $('#dash-upcoming').replaceChildren(...(next3.length
+    ? [h('div', { class: 'card' }, ...next3.map(c => h('div', { class: 'upc' },
+      h('div', { class: 'who' }, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name), h('div', { class: 'meta' }, [c.firm, c.role].filter(Boolean).join(', '))),
+      h('div', { class: 'due' }, h('span', { class: 'tag' + (c.nextFollowUp < t ? ' o' : '') }, rel(c.nextFollowUp))))))]
+    : [h('p', { class: 'empty' }, contacts.length ? 'Nothing scheduled. Open a contact and set a next follow-up date. ' : 'No contacts yet. Write an email and save the person to get reminders. ',
+      contacts.length ? h('a', { href: '#/contacts' }, 'Go to contacts') : h('a', { href: '#/writer' }, 'Open the email writer'))]));
   const mondayOf = iso => { const d = new Date(iso + 'T12:00:00'); return addDays(iso, -((d.getDay() + 6) % 7)); };
   const thisMon = mondayOf(t);
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(thisMon, -7 * (7 - i)));
@@ -742,7 +764,7 @@ function renderDashboard() {
     ? recent.map(e => h('div', { class: 'act' },
       h('div', { class: 'when' }, fmtDate(e.date)),
       h('div', {}, h('a', { href: '#/contact/' + encodeURIComponent(e.c.id) }, e.c.name), `: ${e.type}`, e.text ? h('span', { class: 'muted' }, ` (${e.text.length > 90 ? e.text.slice(0, 90) + '...' : e.text})`) : null)))
-    : [h('p', { class: 'empty' }, 'No activity yet. Save a person from the email writer, or add an interaction on a contact page.')]));
+    : [h('p', { class: 'empty' }, 'No activity yet. ', h('a', { href: '#/writer' }, 'Write your first email'), ', then log it on a contact page.')]));
 }
 
 /* ---------- shared ---------- */
@@ -761,7 +783,12 @@ let authMsg = null;      // { text, err } shown above the form
 function updateAuthUi() {
   const link = $('#auth-link');
   link.hidden = !sb;
-  link.textContent = user ? 'Account' : 'Sign in';
+  link.classList.toggle('has-avatar', !!user);
+  if (user) {
+    link.setAttribute('aria-label', 'Account');
+    link.title = user.email || 'Account';
+    link.replaceChildren(h('span', { class: 'avatar' }, ((user.email || '?')[0] || '?').toUpperCase()));
+  } else { link.removeAttribute('aria-label'); link.removeAttribute('title'); link.textContent = 'Sign in'; }
   $('#storage-note').textContent = !sb
     ? 'Saved only in this browser. Export a CSV for a backup.'
     : user
