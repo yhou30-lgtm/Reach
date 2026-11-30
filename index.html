@@ -20,9 +20,11 @@
       <a href="#/templates" data-nav="templates">Templates</a>
       <a href="#/contacts" data-nav="contacts">Contacts</a>
       <a href="#/followups" data-nav="followups">Follow-ups <span id="due-count" class="count" hidden></span></a>
+      <a href="#/account" data-nav="account" id="auth-link" hidden>Sign in</a>
     </nav>
   </div>
 </header>
+<div id="sync-banner" class="banner" role="alert" hidden></div>
 
 <main class="wrap">
 
@@ -54,7 +56,7 @@
   </div>
 
   <h2 class="reveal">Your data stays with you</h2>
-  <p class="prose reveal">Contacts and notes are saved only in this browser, on this device. Nothing is sent to a server, and there are no accounts. Because of that, clear your browser data and the contacts are gone, so use <b>Export CSV</b> on the Contacts page now and then as a backup. You can erase everything at any time from the Contacts page.</p>
+  <p class="prose reveal">Without an account, contacts and notes are saved only in this browser, on this device, and nothing is sent to a server. Clear your browser data and they are gone, so use <b>Export CSV</b> on the Contacts page now and then. If you create an account, your contacts are stored online so you can reach them from other devices. <a href="#/privacy">Read the privacy page</a> before you do.</p>
 </section>
 
 <!-- WRITER -->
@@ -169,7 +171,7 @@
     <label class="btn ghost filebtn">Import CSV<input id="import-csv" type="file" accept=".csv,text/csv" hidden></label>
     <button class="btn danger" id="wipe" type="button">Delete all my data</button>
   </div>
-  <p class="muted small">Saved only in this browser. Export a CSV for a backup.</p>
+  <p id="storage-note" class="muted small"></p>
 </section>
 
 <!-- DASHBOARD -->
@@ -185,6 +187,31 @@
 <section data-view="profile" hidden>
   <p class="small"><a href="#/contacts">&larr; All contacts</a></p>
   <div id="profile-body"></div>
+</section>
+
+<!-- ACCOUNT -->
+<section data-view="account" hidden>
+  <h1 class="pagetitle">Account</h1>
+  <div id="account-body"></div>
+</section>
+
+<!-- PRIVACY -->
+<section data-view="privacy" hidden>
+  <h1 class="pagetitle">Privacy</h1>
+  <div class="prose legal">
+    <p>Reach is a student project. This page says in plain words what happens to your information. It is not legal advice.</p>
+    <h2 class="h2s">Without an account</h2>
+    <p>Your contacts, notes and email drafts stay in this browser on this device. They are not sent to any server. Clearing your browser data deletes them.</p>
+    <h2 class="h2s">With an account</h2>
+    <p>The site stores your email address, and your contacts and notes, in an online database run by Supabase. Your password is handled by Supabase's sign-in service, and the site owner does not see it.</p>
+    <p>Database rules let each signed-in person read and change only their own contacts. The site owner has administrator access to the database, so can technically see what is stored, including your email address and notes. The site owner does not plan to read it, but you should know it is possible.</p>
+    <h2 class="h2s">What to keep out</h2>
+    <p>Contacts are real people. Store professional details and what you discussed. Avoid anything sensitive about them, such as health, finances or anything they told you in confidence.</p>
+    <h2 class="h2s">Deleting your data</h2>
+    <p>On the Account page, <b>Delete my account</b> removes your login and all your contacts. On the Contacts page, <b>Delete all my data</b> removes the contacts but keeps the login. Use <b>Export CSV</b> first if you want a copy.</p>
+    <h2 class="h2s">Other things to know</h2>
+    <p>The site has no advertising or analytics, and it does not sell or share your data. The page's fonts load from Google Fonts, which means Google can see that your browser requested them. I have not checked where the Supabase servers for this project are located.</p>
+  </div>
 </section>
 
 <!-- FOLLOW-UPS -->
@@ -228,8 +255,10 @@
   </form>
 </dialog>
 
-<footer class="wrap foot"><p class="muted small">Reach is a working name. Contacts and notes are saved only in your browser.</p></footer>
+<footer class="wrap foot"><p class="muted small">Reach is a working name. <a href="#/privacy">Privacy</a></p></footer>
 
+<script src="config.js"></script>
+<script src="vendor/supabase.js"></script>
 <script src="templates.js"></script>
 <script src="app.js"></script>
 </body>

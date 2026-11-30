@@ -24,7 +24,14 @@ function h(tag, props = {}, ...kids) {
 const pad = n => String(n).padStart(2, '0');
 const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const today = () => isoOf(new Date());
-const uid = () => (crypto.randomUUID && crypto.randomUUID()) || String(Date.now()) + Math.random().toString(16).slice(2);
+const uid = () => {
+  if (crypto.randomUUID) return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+  const x = [...b].map(v => v.toString(16).padStart(2, '0')).join('');
+  return `${x.slice(0, 8)}-${x.slice(8, 12)}-${x.slice(12, 16)}-${x.slice(16, 20)}-${x.slice(20)}`;
+};
+const isUuid = s => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(s || '');
 const isIso = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
 function addDays(iso, n) {
   const d = new Date(iso + 'T12:00:00');
@@ -73,10 +80,79 @@ function save(key, val) {
   catch (e) { memoryFallback[key] = val; }
 }
 
-let contacts = load(KEY_CONTACTS, []);
-if (!Array.isArray(contacts)) contacts = [];
-contacts.forEach(c => { if (!Array.isArray(c.history)) c.history = []; });
-const saveContacts = () => save(KEY_CONTACTS, contacts);
+const normalize = c => { if (!Array.isArray(c.history)) c.history = []; return c; };
+const loadGuest = () => { const l = load(KEY_CONTACTS, []); return (Array.isArray(l) ? l : []).map(normalize); };
+
+// Accounts: switched on only when config.js has a Supabase URL and key.
+const CFG = window.REACH_CONFIG || {};
+const sb = (CFG.supabaseUrl && CFG.supabaseKey && window.supabase)
+  ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
+  : null;
+let user = null;            // the signed-in user, or null for guest mode
+let synced = new Map();     // contact id -> JSON last saved to the account
+let saveChain = Promise.resolve();
+
+let contacts = loadGuest();
+
+function setSyncError(msg) {
+  const b = $('#sync-banner');
+  b.textContent = msg || '';
+  b.hidden = !msg;
+}
+const jsonOf = c => { const { id, ...rest } = c; return JSON.stringify(rest); };
+
+// Guests save to the browser. Signed-in users save to their account only,
+// so one person's contacts are never left behind in the browser of a shared computer.
+function saveContacts() {
+  if (!user) { save(KEY_CONTACTS, contacts); return; }
+  saveChain = saveChain.then(async () => {
+    if (!user) return;
+    const owner = user.id;
+    const seen = new Set();
+    const rows = [];
+    for (const c of contacts) {
+      seen.add(c.id);
+      const json = jsonOf(c);
+      if (synced.get(c.id) !== json) {
+        const { id, ...data } = c;
+        rows.push({ row: { id, user_id: owner, data, updated_at: new Date().toISOString() }, json });
+      }
+    }
+    const gone = [...synced.keys()].filter(id => !seen.has(id));
+    try {
+      if (rows.length) {
+        const { error } = await sb.from('contacts').upsert(rows.map(r => r.row), { onConflict: 'user_id,id' });
+        if (error) throw error;
+        rows.forEach(r => synced.set(r.row.id, r.json));
+      }
+      if (gone.length) {
+        const { error } = await sb.from('contacts').delete().in('id', gone);
+        if (error) throw error;
+        gone.forEach(id => synced.delete(id));
+      }
+      setSyncError('');
+    } catch (e) {
+      setSyncError('Could not save to your account. Your latest change is only on this screen. Check your connection and make another change to retry. (' + (e.message || 'unknown error') + ')');
+    }
+  });
+}
+
+async function loadCloud() {
+  let all = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from('contacts').select('id,data').order('id').range(from, from + 999);
+    if (error) {
+      setSyncError('Could not load your contacts: ' + error.message);
+      contacts = []; synced = new Map();
+      return;
+    }
+    all = all.concat(data);
+    if (data.length < 1000) break;
+  }
+  contacts = all.map(r => normalize({ ...r.data, id: r.id }));
+  synced = new Map(contacts.map(c => [c.id, jsonOf(c)]));
+  setSyncError('');
+}
 
 const STATUSES = ['Emailed', 'Replied', 'Talked', 'Inactive'];
 const TYPES = ['Emailed', 'Replied', 'Call or coffee chat', 'Follow-up sent', 'Note'];
@@ -171,7 +247,7 @@ function buildEmail(f) {
 }
 
 /* ---------- routing ---------- */
-const VIEWS = ['home', 'dashboard', 'writer', 'templates', 'contacts', 'profile', 'followups'];
+const VIEWS = ['home', 'dashboard', 'writer', 'templates', 'contacts', 'profile', 'followups', 'account', 'privacy'];
 function where() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   let name = parts[0] || 'home';
@@ -189,7 +265,9 @@ function render() {
   if (name === 'followups') renderFollowups();
   if (name === 'dashboard') renderDashboard();
   if (name === 'profile') renderProfile(arg);
+  if (name === 'account') renderAccount();
   updateBadge();
+  updateAuthUi();
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 const refreshAll = render;
@@ -439,10 +517,14 @@ $('#import-csv').addEventListener('change', async e => {
   alert(`Imported ${added} contact${added === 1 ? '' : 's'}.`);
 });
 $('#wipe').addEventListener('click', () => {
-  if (!confirm('Delete all contacts and saved details from this browser? Export a CSV first if you want a backup. This cannot be undone.')) return;
+  const where = user ? 'from your account' : 'from this browser';
+  if (!confirm(`Delete all contacts ${where}? Export a CSV first if you want a backup. This cannot be undone.`)) return;
   contacts = [];
-  try { localStorage.removeItem(KEY_CONTACTS); localStorage.removeItem(KEY_PROFILE); } catch (e) { /* ignore */ }
-  memoryFallback = {};
+  if (user) saveContacts(); // removes the rows in the account; the browser's guest copy is left alone
+  else {
+    try { localStorage.removeItem(KEY_CONTACTS); localStorage.removeItem(KEY_PROFILE); } catch (e) { /* ignore */ }
+    memoryFallback = {};
+  }
   refreshAll();
 });
 
@@ -616,6 +698,156 @@ function updateBadge() {
   const b = $('#due-count');
   b.hidden = n === 0;
   b.textContent = n;
+}
+
+/* ---------- accounts ---------- */
+let authMode = 'signin'; // signin | signup | forgot | recovery
+let authMsg = null;      // { text, err } shown above the form
+
+function updateAuthUi() {
+  const link = $('#auth-link');
+  link.hidden = !sb;
+  link.textContent = user ? 'Account' : 'Sign in';
+  $('#storage-note').textContent = !sb
+    ? 'Saved only in this browser. Export a CSV for a backup.'
+    : user
+      ? `Saved to your account (${user.email}). Export a CSV for a backup.`
+      : 'Saved only in this browser. Sign in from the Account page to keep contacts in an account.';
+}
+
+// Returns true when the signed-in user changed, so the page knows to redraw.
+async function applySession(session) {
+  const next = session ? session.user : null;
+  const changed = (next ? next.id : null) !== (user ? user.id : null);
+  user = next;
+  if (!changed) return false;
+  if (user) await loadCloud();
+  else { contacts = loadGuest(); synced = new Map(); setSyncError(''); }
+  return true;
+}
+if (sb) {
+  // The timeout keeps our own Supabase calls out of the callback itself, as the docs advise.
+  sb.auth.onAuthStateChange((event, session) => {
+    setTimeout(async () => {
+      let redraw = false;
+      if (event === 'PASSWORD_RECOVERY') { authMode = 'recovery'; authMsg = null; location.hash = '#/account'; redraw = true; }
+      if (await applySession(session)) redraw = true;
+      if (redraw) render();
+    }, 0);
+  });
+}
+
+function say(text, err = false) { authMsg = { text, err }; renderAccount(); }
+
+async function uploadGuestContacts() {
+  const have = new Set(contacts.map(c => c.id));
+  const add = loadGuest().map(c => ({ ...c, id: isUuid(c.id) ? c.id : uid() })).filter(c => !have.has(c.id));
+  if (!add.length) { say('Nothing new to upload. Everything saved in this browser is already in your account.'); return; }
+  contacts = contacts.concat(add);
+  saveContacts();
+  await saveChain;
+  if (!$('#sync-banner').hidden) { say('The upload did not finish. See the message at the top of the page.', true); return; }
+  authMsg = null;
+  if (confirm(`Uploaded ${add.length} contact${add.length === 1 ? '' : 's'} to your account. Remove the copy saved in this browser?`)) {
+    try { localStorage.removeItem(KEY_CONTACTS); } catch (e) { /* ignore */ }
+  }
+  renderAccount();
+}
+
+function renderAccount() {
+  const root = $('#account-body');
+  if (!sb) {
+    root.replaceChildren(h('p', { class: 'empty' }, 'Accounts are not set up on this site yet. Your contacts are saved in this browser.'));
+    return;
+  }
+  const msg = authMsg ? h('p', { class: 'msg' + (authMsg.err ? ' err' : ''), role: 'status' }, authMsg.text) : null;
+  const redirectTo = location.origin + location.pathname;
+
+  if (user && authMode === 'recovery') {
+    const pw = h('input', { type: 'password', required: 'required', minlength: 8, autocomplete: 'new-password' });
+    const form = h('form', { class: 'authbox' }, h('h2', { class: 'h2s' }, 'Choose a new password'),
+      h('label', {}, 'New password (8 characters or more)', pw),
+      msg, h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'submit' }, 'Save password')));
+    form.addEventListener('submit', async e => {
+      e.preventDefault();
+      const { error } = await sb.auth.updateUser({ password: pw.value });
+      if (error) { say(error.message, true); return; }
+      authMode = 'signin'; say('Your password was changed.');
+    });
+    root.replaceChildren(form);
+    return;
+  }
+
+  if (user) {
+    const local = loadGuest();
+    const del = h('div', { hidden: true });
+    const confirmIn = h('input', { placeholder: 'DELETE', autocomplete: 'off' });
+    del.append(h('label', {}, 'Type DELETE to confirm', confirmIn),
+      h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'button', onclick: async () => {
+        if (confirmIn.value !== 'DELETE') { say('Type DELETE in capitals to confirm.', true); return; }
+        const { error } = await sb.rpc('delete_my_account');
+        if (error) { say('Could not delete the account: ' + error.message, true); return; }
+        await sb.auth.signOut({ scope: 'local' });
+        await applySession(null);
+        authMode = 'signin';
+        render();
+        say('Your account and all its contacts were deleted.');
+      } }, 'Permanently delete')));
+    root.replaceChildren(h('div', { class: 'acct' },
+      h('p', {}, 'Signed in as ', h('b', {}, user.email), '.'),
+      h('p', {}, `${contacts.length} contact${contacts.length === 1 ? '' : 's'} saved in your account.`),
+      msg,
+      local.length ? h('div', {},
+        h('h2', {}, 'Contacts saved in this browser'),
+        h('p', {}, `${local.length} contact${local.length === 1 ? ' is' : 's are'} saved in this browser and not in your account.`),
+        h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'button', onclick: uploadGuestContacts }, 'Upload them to my account'))) : null,
+      h('h2', {}, 'Sign out'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn ghost', type: 'button', onclick: async () => { authMsg = null; await sb.auth.signOut({ scope: 'local' }); } }, 'Sign out on this device')),
+      h('h2', {}, 'Delete my account'),
+      h('p', {}, 'This removes your login and every contact in your account. It cannot be undone.'),
+      h('div', { class: 'actions' }, h('button', { class: 'btn danger', type: 'button', onclick: () => { del.hidden = !del.hidden; } }, 'Delete my account')),
+      del));
+    return;
+  }
+
+  // signed out
+  const email = h('input', { type: 'email', required: 'required', autocomplete: 'email' });
+  const pw = h('input', { type: 'password', required: 'required', minlength: authMode === 'signup' ? 8 : 1, autocomplete: authMode === 'signup' ? 'new-password' : 'current-password' });
+  const tab = (mode, label) => h('button', { class: 'chip' + (authMode === mode ? ' on' : ''), type: 'button', onclick: () => { authMode = mode; authMsg = null; renderAccount(); } }, label);
+  const submitLabel = { signin: 'Sign in', signup: 'Create account', forgot: 'Send reset link' }[authMode];
+  const form = h('form', { class: 'authbox' },
+    authMode === 'forgot' ? h('h2', { class: 'h2s' }, 'Reset your password') : h('div', { class: 'tabs' }, tab('signin', 'Sign in'), tab('signup', 'Create account')),
+    h('label', {}, 'Email', email),
+    authMode === 'forgot' ? null : h('label', {}, authMode === 'signup' ? 'Password (8 characters or more)' : 'Password', pw),
+    msg,
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'submit' }, submitLabel)),
+    authMode === 'signin' ? h('p', { class: 'small' }, h('button', { class: 'linkbtn', type: 'button', onclick: () => { authMode = 'forgot'; authMsg = null; renderAccount(); } }, 'Forgot your password?')) : null,
+    authMode === 'forgot' ? h('p', { class: 'small' }, h('button', { class: 'linkbtn', type: 'button', onclick: () => { authMode = 'signin'; authMsg = null; renderAccount(); } }, 'Back to sign in')) : null,
+    authMode === 'signup' ? h('p', { class: 'muted small' }, 'Read the ', h('a', { href: '#/privacy' }, 'privacy page'), ' first. It explains what is stored and who can see it.') : null);
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('button[type=submit]', form);
+    btn.disabled = true;
+    try {
+      if (authMode === 'signup') {
+        const { data, error } = await sb.auth.signUp({ email: email.value.trim(), password: pw.value, options: { emailRedirectTo: redirectTo } });
+        if (error) say(error.message, true);
+        else if (!data.session) say('Check your email for a confirmation link, then sign in. It can take a few minutes.');
+      } else if (authMode === 'forgot') {
+        const { error } = await sb.auth.resetPasswordForEmail(email.value.trim(), { redirectTo });
+        if (error) say(error.message, true);
+        else say('If an account exists for that email, a reset link is on its way.');
+      } else {
+        const { error } = await sb.auth.signInWithPassword({ email: email.value.trim(), password: pw.value });
+        if (error) say(error.message, true);
+        else authMsg = null;
+      }
+    } finally { btn.disabled = false; }
+  });
+  const guestNote = contacts.length
+    ? h('p', { class: 'muted small', style: 'margin-top:18px;max-width:420px' }, `You have ${contacts.length} contact${contacts.length === 1 ? '' : 's'} saved in this browser. After you sign in you can upload them to your account.`)
+    : null;
+  root.replaceChildren(form, guestNote);
 }
 
 /* ---------- motion ---------- */
