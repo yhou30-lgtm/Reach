@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reach: networking tools for students</title>
-<meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Your data stays in your browser.">
+<meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Without an account your data stays on your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=6">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -32,8 +32,8 @@
 <section data-view="home">
   <div class="hero">
     <div>
-      <h1>Cold email to follow&#8209;up, in one place.</h1>
-      <p class="lede">Built for students who are starting to network. Templates for each situation, an email writer, a contact log and reminders. Everything you type stays in your browser.</p>
+      <h1>Turn cold connections into lasting relationships.</h1>
+      <p class="lede">Find the right words, reach out with confidence, and keep track of every professional relationship along the way. Use Reach without an account and your information stays on your device, or create an account to sync your contacts across devices.</p>
       <a class="btn" href="#/writer">Open the email writer</a>
     </div>
     <div class="app" aria-label="Example of the email writer">
@@ -83,6 +83,7 @@
         <label>Something of theirs you noticed<input name="theirWork" placeholder="your talk on valuation"></label>
         <label>Their background<input name="theirBackground" placeholder="worked in equity research before banking"></label>
         <label>An interest you share<input name="sharedInterest" placeholder="the stock market"></label>
+        <label>A school or group you share<input name="sharedGroup" placeholder="Claremont McKenna College"></label>
       </fieldset>
       <fieldset>
         <legend>Why you are writing</legend>
@@ -118,6 +119,7 @@
       <label>Subject<input id="out-subject"></label>
       <label>Email (you can edit it here)<textarea id="out-body" rows="16"></textarea></label>
       <p id="out-warn" class="warn" hidden></p>
+      <div id="why" class="why"></div>
       <div class="actions">
         <button class="btn" id="copy-email" type="button">Copy email</button>
         <button class="btn ghost" id="save-contact" type="button">Save as contact</button>
@@ -179,6 +181,9 @@
   <h1 class="pagetitle">Dashboard</h1>
   <p class="lede small">Counts come from what you log. If you do not record replies and chats, the numbers will be low.</p>
   <div id="dash-stats" class="stats"></div>
+  <h2 class="h2s">Activity by week</h2>
+  <p class="muted small">Calls, emails and replies you logged, over the last 8 weeks.</p>
+  <div id="dash-weeks" class="weeks"></div>
   <h2 class="h2s">Recent activity</h2>
   <div id="dash-recent"></div>
 </section>
@@ -257,9 +262,9 @@
 
 <footer class="wrap foot"><p class="muted small">Reach is a working name. <a href="#/privacy">Privacy</a></p></footer>
 
-<script src="config.js?v=4"></script>
-<script src="vendor/supabase.js?v=4"></script>
-<script src="templates.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="config.js?v=6"></script>
+<script src="vendor/supabase.js?v=6"></script>
+<script src="templates.js?v=6"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

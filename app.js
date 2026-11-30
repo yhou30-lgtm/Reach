@@ -179,6 +179,7 @@ function buildEmail(f) {
   const about = ph(f.about, 'who you are, e.g. a first-year student at your school');
   const to = ph(f.toName, 'their name');
   const firm = (f.toFirm || '').trim();
+  const role = (f.toRole || '').trim();
   const detail = (f.connDetail || '').trim();
   const why = ph(f.why, 'your field of interest');
   const conv = f.tone === 'conversational';
@@ -199,11 +200,11 @@ function buildEmail(f) {
       subject = `Following up from ${ph(detail, 'the event')}`;
       break;
     case 'cold':
-      connection = `I came across your profile${firm ? ` and was interested in your work at ${firm}` : ''}.` + (detail ? ` ${detail.replace(/\.*$/, '.')}` : '');
+      connection = `I came across your profile${firm ? ` and was interested in your work${role ? ` as ${role}` : ''} at ${firm}` : ''}.` + (detail ? ` ${detail.replace(/\.*$/, '.')}` : '');
       subject = firm ? `Student interested in your work at ${firm}` : 'Student interested in your work';
       break;
     default:
-      connection = `I saw that you ${ph(detail, 'what you share, e.g. also attended my school')}` + (firm ? `, and that you now work at ${firm}.` : '.');
+      connection = `I saw that you ${ph(detail, 'what you share, e.g. also attended my school')}` + (firm ? `, and that you now work at ${firm}${role ? ` as ${role}` : ''}.` : '.');
       subject = firm ? `Question about your path to ${firm}` : 'Question about your path';
   }
 
@@ -212,6 +213,8 @@ function buildEmail(f) {
   if (work) extras.push(`I was especially interested in ${work}.`);
   if (back) extras.push(`I noticed that you ${back}.`);
   if (shared) extras.push(`We also share an interest in ${shared}.`);
+  const group = (f.sharedGroup || '').trim();
+  if (group && f.connType !== 'alumni') extras.push(`We are also both connected to ${group}.`);
   const used = standard ? extras : extras.slice(0, 1);
 
   const interest = v === 2
@@ -255,6 +258,34 @@ function buildEmail(f) {
   paras.push('', conv ? 'Best,' : 'Best regards,', you);
 
   return { subject, body: paras.join('\n') };
+}
+
+// Plain-language reasons the draft should work, based only on what the draft actually contains.
+function whyItWorks(f) {
+  const out = [];
+  const t = s => (s || '').trim();
+  const standard = f.len === 'standard';
+  const conn = { alumni: 'a shared school or group', referral: 'a mutual contact who suggested you write', event: 'meeting at an event' }[f.connType];
+  if (conn && (f.connType !== 'alumni' || t(f.connDetail) || t(f.sharedGroup))) {
+    out.push(['It opens with a connection.', `A reply is more likely when the person sees why you chose them. Here: ${conn}.`]);
+  } else if (!conn && t(f.sharedGroup)) {
+    out.push(['It opens with a connection.', `A reply is more likely when the person sees why you chose them. Here: you are both connected to ${t(f.sharedGroup)}.`]);
+  } else if (!conn) {
+    out.push(['It gives a reason for picking them.', t(f.toFirm) ? `It names their work at ${t(f.toFirm)}. Adding a shared school or interest would make it stronger.` : 'Add their firm or a shared school or interest to make the reason stronger.']);
+  }
+  const extras = [t(f.theirWork), t(f.theirBackground), t(f.sharedInterest), f.connType !== 'alumni' ? t(f.sharedGroup) : ''].filter(Boolean);
+  const shown = standard ? extras.length : Math.min(extras.length, 1);
+  if (shown) out.push(['It shows you read about them.', 'A detail only they would have, such as their work or background, tells them this was not mass sent.' + (!standard && extras.length > 1 ? ' Choose Standard length to include all of your details.' : '')]);
+  else out.push(['It could be more specific.', 'Fill in "Make it specific" with one thing you noticed about them.']);
+  if (t(f.why)) out.push(['It states your interest.', `They can tell what you want to learn about (${t(f.why)}), so they can decide if they can help.`]);
+  out.push(['It makes one small, clear request.', { call: 'A 20 minute call is easy to say yes to.', advice: 'A reply by email takes them only a few minutes.', resume: 'Reviewing a resume is a bounded favor.', referral: 'It asks for guidance first, and mentions a referral only if they think you fit.' }[f.ask] || 'One request, easy to answer.']);
+  out.push(standard ? ['It stays brief.', 'It is a little longer, so edit it down if it still feels long.'] : ['It is short.', 'Busy people read short emails more often.']);
+  return out;
+}
+function renderWhy(f) {
+  $('#why').replaceChildren(
+    h('h2', { class: 'h2s' }, 'Why this email works'),
+    h('ul', {}, ...whyItWorks(f).map(([a, b]) => h('li', {}, h('b', {}, a + ' '), b))));
 }
 
 /* ---------- routing ---------- */
@@ -311,6 +342,7 @@ function generate() {
   const e = buildEmail(f);
   outSubject.value = e.subject;
   outBody.value = e.body;
+  renderWhy(f);
   checkBrackets();
 }
 function checkBrackets() {
@@ -694,6 +726,17 @@ function renderDashboard() {
   $('#dash-stats').replaceChildren(...stats.map(([n, l, d], i) =>
     h('div', { class: 'stat', style: `--i:${i}` }, h('div', { class: 'n' }, String(n)), h('div', { class: 'l' }, l), d ? h('div', { class: 'd' }, d) : null)));
   $$('#dash-stats .n').forEach(countUp);
+  const mondayOf = iso => { const d = new Date(iso + 'T12:00:00'); return addDays(iso, -((d.getDay() + 6) % 7)); };
+  const thisMon = mondayOf(t);
+  const weeks = Array.from({ length: 8 }, (_, i) => addDays(thisMon, -7 * (7 - i)));
+  const perWeek = weeks.map(w => all.filter(e => isIso(e.date) && mondayOf(e.date) === w).length);
+  const max = Math.max(1, ...perWeek);
+  $('#dash-weeks').replaceChildren(...(perWeek.some(Boolean)
+    ? perWeek.map((n, i) => h('div', { class: 'wk', title: `Week of ${fmtDate(weeks[i])}: ${n}` },
+      h('span', { class: 'wn' }, String(n)),
+      h('span', { class: 'wbar', style: `height:${Math.round(70 * n / max)}px` }),
+      h('span', { class: 'wl' }, i === 7 ? 'This week' : fmtDate(weeks[i]))))
+    : [h('p', { class: 'empty' }, 'No logged activity in the last 8 weeks yet.')]));
   const recent = all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   $('#dash-recent').replaceChildren(...(recent.length
     ? recent.map(e => h('div', { class: 'act' },

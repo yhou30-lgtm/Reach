@@ -148,6 +148,15 @@ section[data-view]:not([hidden]){animation:rise .35s ease both}
 .stat .d{font-size:13px;color:var(--muted)}
 .act{display:grid;grid-template-columns:84px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid #e8ecf1;font-size:14px}
 .act .when{color:var(--muted)}
+.weeks{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;align-items:end;border-bottom:1px solid var(--line);padding-top:6px}
+.wk{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;min-width:0}
+.wk .wbar{width:100%;max-width:36px;background:var(--accent);min-height:2px;border-radius:2px 2px 0 0;transform-origin:bottom;animation:grow .6s ease both}
+.wk .wn{font-size:13px}
+.wk .wl{font-size:11px;color:var(--muted);text-align:center;padding:6px 0;white-space:nowrap}
+@keyframes grow{from{transform:scaleY(0)}}
+@media (prefers-reduced-motion:reduce){.wk .wbar{animation:none}}
+.why ul{margin:0;padding-left:18px;font-size:14px}
+.why li{margin:6px 0}
 
 /* profile */
 .pname{font-size:34px;font-weight:600;line-height:1.15}
