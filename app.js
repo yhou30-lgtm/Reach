@@ -1049,34 +1049,96 @@ const revealer = 'IntersectionObserver' in window
   : null;
 $$('.reveal').forEach(el => (revealer ? revealer.observe(el) : el.classList.add('in')));
 
-// Types the example email on the home page once it is visible.
-function typingDemo() {
-  const el = $('#demo-out');
-  if (!el || reduceMotion || !('IntersectionObserver' in window)) return;
-  const full = el.textContent;
-  el.style.minHeight = el.offsetHeight + 'px';
-  el.textContent = '';
-  const caret = h('span', { class: 'caret' });
-  el.append(caret);
-  const text = h('span');
-  el.insertBefore(text, caret);
-  const io = new IntersectionObserver(([en]) => {
-    if (!en.isIntersecting) return;
-    io.disconnect();
-    let i = 0;
-    const step = () => {
-      i = Math.min(full.length, i + 2);
-      text.textContent = full.slice(0, i);
-      if (i < full.length) setTimeout(step, 28);
-      else setTimeout(() => caret.remove(), 1500);
-    };
-    setTimeout(step, 500);
-  }, { threshold: 0.4 });
-  io.observe(el);
+// Home page demo: cycles through the four tabs (writer, templates, contacts, follow-ups), forever.
+// With reduced motion it shows the tabs statically and does not cycle.
+function homeDemo() {
+  const root = $('#demo');
+  if (!root) return;
+  const tabs = $$('[data-demo]', root), panes = $$('[data-pane]', root);
+  const typed = $('#demo-out');
+  const fullText = typed.textContent;
+  const tpl = $('#demo-tpl');
+  (window.TEMPLATES || []).slice(0, 3).forEach(t => tpl.append(
+    h('div', { class: 'drow' }, h('div', {}, h('b', {}, t.title), h('small', {}, t.situation)), h('span', { class: 'dstate dcopy' }, 'Copy'))));
+
+  let timers = [], current = 0, running = false;
+  const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+  const stop = () => { timers.forEach(clearTimeout); timers = []; };
+
+  const reset = () => {
+    typed.textContent = fullText;
+    $$('.drow', root).forEach(r => r.classList.remove('show', 'hl', 'done'));
+    $$('.dcopy', root).forEach(c => { c.textContent = 'Copy'; });
+    const first = $('#demo-contacts .tag', root);
+    first.textContent = 'Emailed'; first.className = 'tag';
+    $('#demo-fu .dstate', root).textContent = '3 days overdue';
+  };
+  const rowsIn = (sel, step = 220) => $$(sel + ' .drow', root).forEach((r, i) => later(() => r.classList.add('show'), 150 + i * step));
+  const finalState = i => {
+    reset();
+    $$('.drow', root).forEach(r => r.classList.add('show'));
+    if (i === 1) { $$('#demo-tpl .drow', root)[1].classList.add('hl'); $$('#demo-tpl .dcopy', root)[1].textContent = 'Copied'; }
+    if (i === 2) { const t = $('#demo-contacts .tag', root); t.textContent = 'Replied'; t.className = 'tag s-replied'; }
+    if (i === 3) { $('#demo-fu .drow', root).classList.add('done'); $('#demo-fu .dstate', root).textContent = 'Done'; }
+  };
+
+  const animate = i => {
+    reset();
+    if (i === 0) {
+      typed.textContent = '';
+      const caret = h('span', { class: 'caret' }), text = h('span');
+      typed.append(text, caret);
+      let n = 0;
+      const step = () => {
+        n = Math.min(fullText.length, n + 2);
+        text.textContent = fullText.slice(0, n);
+        if (n < fullText.length) later(step, 28);
+        else { later(() => caret.remove(), 400); later(next, 2600); }
+      };
+      later(step, 400);
+      return;
+    }
+    if (i === 1) {
+      rowsIn('#demo-tpl');
+      later(() => { $$('#demo-tpl .drow', root)[1].classList.add('hl'); }, 1200);
+      later(() => { $$('#demo-tpl .dcopy', root)[1].textContent = 'Copied'; }, 1900);
+      later(next, 4400);
+    } else if (i === 2) {
+      rowsIn('#demo-contacts');
+      later(() => { const t = $('#demo-contacts .tag', root); t.textContent = 'Replied'; t.className = 'tag s-replied pulse'; }, 1800);
+      later(next, 4400);
+    } else {
+      rowsIn('#demo-fu');
+      later(() => { $('#demo-fu .drow', root).classList.add('done'); $('#demo-fu .dstate', root).textContent = 'Done'; }, 1800);
+      later(next, 4400);
+    }
+  };
+
+  const show = (i, animated) => {
+    stop();
+    current = i;
+    tabs.forEach((t, k) => { t.classList.toggle('on', k === i); t.setAttribute('aria-selected', String(k === i)); });
+    panes.forEach((p, k) => p.classList.toggle('on', k === i));
+    if (animated) animate(i); else finalState(i);
+  };
+  const next = () => show((current + 1) % panes.length, true);
+
+  tabs.forEach((t, k) => t.addEventListener('click', () => show(k, !reduceMotion && running)));
+  if (reduceMotion || !('IntersectionObserver' in window)) { finalState(0); return; }
+
+  // Run only while the demo is on screen and the tab is visible.
+  let visible = false;
+  const sync = () => {
+    const go = visible && !document.hidden;
+    if (go && !running) { running = true; show(current, true); }
+    else if (!go && running) { running = false; stop(); finalState(current); }
+  };
+  new IntersectionObserver(([en]) => { visible = en.isIntersecting; sync(); }, { threshold: 0.3 }).observe(root);
+  document.addEventListener('visibilitychange', sync);
 }
 
 renderTemplates();
 render();
 if (sbStartupError) setSyncError(sbStartupError);
-typingDemo();
+homeDemo();
 })();

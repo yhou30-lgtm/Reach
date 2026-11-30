@@ -7,7 +7,7 @@
 <meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Without an account your data stays on your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=13">
+<link rel="stylesheet" href="style.css?v=16">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -48,12 +48,36 @@
       <p class="lede">Find the right words, reach out with confidence, and keep track of every professional relationship along the way. Use Reach without an account and your information stays on your device, or create an account to sync your contacts across devices.</p>
       <a class="btn" href="#/writer">Open the email writer</a>
     </div>
-    <div class="app" aria-label="Example of the email writer">
-      <div class="apptabs"><span class="on">Email writer</span><span>Templates</span><span>Contacts</span><span>Follow-ups</span></div>
+    <div class="app" id="demo" aria-label="Animated example of the app, using made-up names">
+      <div class="apptabs" role="tablist">
+        <button class="on" type="button" role="tab" data-demo="0">Email writer</button>
+        <button type="button" role="tab" data-demo="1">Templates</button>
+        <button type="button" role="tab" data-demo="2">Contacts</button>
+        <button type="button" role="tab" data-demo="3">Follow-ups</button>
+      </div>
       <div class="in">
-        <div class="row"><div class="fld"><small>Recipient</small>Jane Doe</div><div class="fld"><small>Firm</small>Example Capital</div></div>
-        <div class="row"><div class="fld"><small>Connection</small>Same college</div><div class="fld"><small>Ask</small>20 minute call</div></div>
-        <div class="out" id="demo-out">Dear Jane Doe, My name is Sam Lee, and I am a first-year student studying economics. I saw that you also attended my college, and that you now work at Example Capital. Would you have about 20 minutes in the next few weeks for a short call?</div>
+        <div class="pane on" data-pane="0">
+          <div class="row"><div class="fld"><small>Recipient</small>Jane Doe</div><div class="fld"><small>Firm</small>Example Capital</div></div>
+          <div class="row"><div class="fld"><small>Connection</small>Same college</div><div class="fld"><small>Ask</small>20 minute call</div></div>
+          <div class="out" id="demo-out">Dear Jane Doe, My name is Sam Lee, and I am a first-year student studying economics. I saw that you also attended my college, and that you now work at Example Capital. Would you have about 20 minutes in the next few weeks for a short call?</div>
+        </div>
+        <div class="pane" data-pane="1">
+          <div class="dlist" id="demo-tpl"></div>
+        </div>
+        <div class="pane" data-pane="2">
+          <div class="dlist" id="demo-contacts">
+            <div class="drow"><span class="ava">JD</span><div><b>Jane Doe</b><small>Example Capital, Associate</small></div><span class="tag">Emailed</span></div>
+            <div class="drow"><span class="ava">MC</span><div><b>Michael Chen</b><small>Sample Bank, Analyst</small></div><span class="tag s-talked">Talked</span></div>
+            <div class="drow"><span class="ava">PR</span><div><b>Priya Rao</b><small>Sample Partners, VP</small></div><span class="tag s-replied">Replied</span></div>
+          </div>
+        </div>
+        <div class="pane" data-pane="3">
+          <div class="dlist" id="demo-fu">
+            <div class="drow fu-d p-high"><div><b>Michael Chen</b><small>Sample Bank</small></div><span class="pri high">High priority</span><span class="dstate">3 days overdue</span></div>
+            <div class="drow fu-d p-med"><div><b>Jane Doe</b><small>Example Capital</small></div><span class="pri med">Medium priority</span><span class="dstate">Due tomorrow</span></div>
+            <div class="drow fu-d"><div><b>Priya Rao</b><small>Sample Partners</small></div><span class="pri">Low priority</span><span class="dstate">Due Dec 9</span></div>
+          </div>
+        </div>
         <p class="muted small">Example with made-up names.</p>
       </div>
     </div>
@@ -319,10 +343,10 @@
 </div>
 </div>
 
-<script src="config.js?v=13"></script>
-<script src="vendor/supabase.js?v=13"></script>
-<script src="icons.js?v=13"></script>
-<script src="templates.js?v=13"></script>
-<script src="app.js?v=13"></script>
+<script src="config.js?v=16"></script>
+<script src="vendor/supabase.js?v=16"></script>
+<script src="icons.js?v=16"></script>
+<script src="templates.js?v=16"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>

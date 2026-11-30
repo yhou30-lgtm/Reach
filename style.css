@@ -326,3 +326,27 @@ td:not(.notes){white-space:nowrap}
 td.notes{min-width:150px;max-width:220px}
 
 @media(max-width:900px){.side{box-shadow:none}body.menu-open .side{box-shadow:var(--shadow-lg)}}
+
+/* home demo (cycles through the four tabs) */
+.apptabs button{padding:10px 12px;background:none;border:0;border-bottom:2px solid transparent;font:inherit;color:var(--muted);cursor:pointer;white-space:nowrap;transition:color var(--t),border-color var(--t)}
+.apptabs button:hover{color:var(--ink)}
+.apptabs button.on{color:var(--ink);border-bottom-color:var(--primary);font-weight:600}
+.app .in{min-height:290px}
+.pane{display:none}
+.pane.on{display:block;animation:rise .25s ease both}
+.dlist{display:flex;flex-direction:column;gap:8px}
+.drow{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;background:var(--surface);opacity:0;transform:translateY(8px);transition:opacity .3s ease,transform .3s ease,background-color .3s ease,border-color .3s ease}
+.drow.show{opacity:1;transform:none}
+.drow>div{flex:1;min-width:0}
+.drow b{display:block;font-size:13px;font-weight:600}
+.drow small{display:block;font-size:12px;color:var(--muted)}
+.dstate{font-size:12px;color:var(--muted);white-space:nowrap}
+.drow.hl{border-color:var(--primary);background:var(--soft)}
+.drow.hl .dcopy{color:var(--ok);font-weight:500}
+.drow.done{opacity:.6}
+.drow.done b{text-decoration:line-through}
+.drow.done .dstate{color:var(--ok);font-weight:500}
+.fu-d.p-high{border-left:3px solid #EA580C}
+.fu-d.p-med{border-left:3px solid var(--primary)}
+.tag.pulse{animation:pulse .6s ease}
+@keyframes pulse{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
