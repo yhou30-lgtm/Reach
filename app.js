@@ -2,6 +2,18 @@
 'use strict';
 
 /* ---------- helpers ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+// Lucide icons (see icons.js). Built with the DOM API, never parsed from strings.
+function icon(name) {
+  const svg = document.createElementNS(SVGNS, 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', class: 'ic' })) svg.setAttribute(k, v);
+  for (const [tag, attrs] of (window.ICONS && window.ICONS[name]) || []) {
+    const el = document.createElementNS(SVGNS, tag);
+    for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+    svg.append(el);
+  }
+  return svg;
+}
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
@@ -298,7 +310,7 @@ function renderWhy(f) {
 }
 
 /* ---------- routing ---------- */
-const VIEWS = ['home', 'dashboard', 'writer', 'templates', 'contacts', 'profile', 'followups', 'account', 'privacy'];
+const VIEWS = ['home', 'dashboard', 'writer', 'templates', 'contacts', 'profile', 'followups', 'account', 'settings', 'privacy'];
 function where() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   let name = parts[0] || 'home';
@@ -310,6 +322,8 @@ function where() {
 function render() {
   const { name, arg } = where();
   $$('[data-view]').forEach(s => { s.hidden = s.dataset.view !== name; });
+  document.body.classList.toggle('landing', name === 'home');
+  closeMenu();
   const navName = name === 'profile' ? 'contacts' : name;
   $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === navName));
   if (name === 'contacts') renderContacts();
@@ -317,10 +331,24 @@ function render() {
   if (name === 'dashboard') renderDashboard();
   if (name === 'profile') renderProfile(arg);
   if (name === 'account') renderAccount();
+  if (name === 'settings') fillSettings();
+  if (name === 'writer') syncWriterProfile();
   updateBadge();
   updateAuthUi();
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
+function closeMenu() {
+  document.body.classList.remove('menu-open');
+  $('#menu-btn').setAttribute('aria-expanded', 'false');
+}
+$('#menu-btn').addEventListener('click', () => {
+  const open = document.body.classList.toggle('menu-open');
+  $('#menu-btn').setAttribute('aria-expanded', String(open));
+});
+$('#scrim').addEventListener('click', closeMenu);
+$('#side').addEventListener('click', e => { if (e.target.closest('a')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+$$('i[data-icon]').forEach(i => i.replaceWith(icon(i.dataset.icon)));
 const refreshAll = render;
 
 /* ---------- writer view ---------- */
@@ -353,6 +381,14 @@ function generate() {
   outBody.value = e.body;
   renderWhy(f);
   checkBrackets();
+}
+function syncWriterProfile() {
+  const p = load(KEY_PROFILE, {});
+  if (wf.yourName.value !== (p.yourName || '') || wf.about.value !== (p.about || '')) {
+    wf.yourName.value = p.yourName || '';
+    wf.about.value = p.about || '';
+    generate();
+  }
 }
 function checkBrackets() {
   const w = $('#out-warn');
@@ -441,6 +477,7 @@ cf.addEventListener('submit', e => {
 });
 $('#dlg-cancel').addEventListener('click', () => dlg.close());
 $('#add-contact').addEventListener('click', () => openContactDialog({ firstContact: today() }));
+$('#add-contact-2').addEventListener('click', () => openContactDialog({ firstContact: today() }));
 
 /* ---------- contacts view ---------- */
 ['c-search', 'c-status', 'c-sort'].forEach(id => $('#' + id).addEventListener('input', renderContacts));
@@ -448,7 +485,8 @@ $('#add-contact').addEventListener('click', () => openContactDialog({ firstConta
 function safeUrl(u) {
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; }
 }
-const statusTag = c => h('span', { class: 'tag' + (c.status === 'Inactive' ? ' g' : '') }, c.status || 'Emailed');
+const statusTag = c => h('span', { class: 'tag' + (c.status === 'Inactive' ? ' g' : '') + ' s-' + String(c.status || 'Emailed').toLowerCase() }, c.status || 'Emailed');
+const initials = name => (String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
 function followCell(c) {
   if (!c.nextFollowUp) return h('span', { class: 'muted' }, 'None');
   const late = c.status !== 'Inactive' && c.nextFollowUp < today();
@@ -479,12 +517,17 @@ function renderContacts() {
     return (a.nextFollowUp || '9999').localeCompare(b.nextFollowUp || '9999');
   });
   $('#c-empty').hidden = contacts.length > 0;
-  $('#c-table').hidden = contacts.length === 0;
+  $('#c-table').closest('.card').hidden = contacts.length === 0;
+  $('.filters').hidden = contacts.length === 0;
+  $('#c-count').textContent = contacts.length
+    ? (list.length === contacts.length ? `${contacts.length} contact${contacts.length === 1 ? '' : 's'}` : `Showing ${list.length} of ${contacts.length} contacts`)
+    : '';
   const tb = $('#c-table tbody');
   tb.replaceChildren(...list.map(c => {
     const reach = contactLinks(c);
     return h('tr', {},
-      h('td', {}, h('div', {}, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name)), h('div', { class: 'sub' }, c.industry || '')),
+      h('td', {}, h('div', { class: 'cname' }, h('span', { class: 'ava' }, initials(c.name)),
+        h('div', {}, h('div', {}, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name)), h('div', { class: 'sub' }, c.industry || '')))),
       h('td', {}, h('div', {}, c.firm || ''), h('div', { class: 'sub' }, c.role || ''),
         reach.length ? h('div', { class: 'sub' }, joinBar(reach)) : null),
       h('td', {}, statusTag(c)),
@@ -645,11 +688,19 @@ function renderFollowups() {
   root.replaceChildren(...groups.filter(g => g[1].length).map(([title, items]) =>
     h('div', { class: 'fu-group' }, h('h2', {}, `${title} (${items.length})`), ...items.map(fuItem))));
 }
+const priorityOf = iso => iso < today() ? 'high' : iso <= addDays(today(), 3) ? 'med' : 'low';
+const PRI_LABEL = { high: 'High priority', med: 'Medium priority', low: 'Low priority' };
 function fuItem(c) {
   const d = draftControl(c);
-  return h('div', { class: 'fu' },
-    h('div', { class: 'who' }, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name), c.firm ? h('span', { class: 'muted' }, ` at ${c.firm}`) : null),
-    h('div', { class: 'meta' }, `Due ${fmtDate(c.nextFollowUp)}${c.lastContact ? `. Last talked ${fmtDate(c.lastContact)}` : ''}${c.notes ? `. ${c.notes}` : ''}`),
+  const pr = priorityOf(c.nextFollowUp);
+  const days = Math.round((new Date(today() + 'T12:00:00') - new Date(c.nextFollowUp + 'T12:00:00')) / 86400000);
+  const dueText = pr === 'high' ? `${days} day${days === 1 ? '' : 's'} overdue` : c.nextFollowUp === today() ? 'Due today' : `Due ${fmtDate(c.nextFollowUp)}`;
+  return h('div', { class: 'fu p-' + pr },
+    h('div', { class: 'top2' },
+      h('div', {},
+        h('div', { class: 'who' }, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name), c.firm ? h('span', { class: 'muted' }, ` at ${c.firm}`) : null),
+        h('div', { class: 'meta' }, `${c.lastContact ? `Last talked ${fmtDate(c.lastContact)}` : 'Not talked yet'}${c.notes ? `. ${c.notes}` : ''}`)),
+      h('div', { class: 'when2' }, h('span', { class: 'pri ' + pr }, PRI_LABEL[pr]), icon('calendar'), dueText)),
     h('div', { class: 'actions' }, d.btn,
       h('button', { class: 'btn ghost sm', type: 'button', onclick: () => update(c.id, x => {
         addEntry(x, { date: today(), type: 'Follow-up sent', text: '' });
@@ -702,8 +753,9 @@ function renderProfile(id) {
     : h('p', { class: 'muted' }, 'Nothing logged yet. Add the first interaction below.');
 
   root.replaceChildren(...[
-    h('h1', { class: 'pname' }, c.name),
-    h('div', { class: 'psub' }, [c.role, c.firm].filter(Boolean).join(' at ') + (c.industry ? ` (${c.industry})` : '')),
+    h('div', { class: 'phead' }, h('span', { class: 'ava lg' }, initials(c.name)),
+      h('div', {}, h('h1', { class: 'pname' }, c.name),
+        h('div', { class: 'psub' }, [c.role, c.firm].filter(Boolean).join(' at ') + (c.industry ? ` (${c.industry})` : '')))),
     h('div', { class: 'pmeta' }, statusTag(c),
       h('span', {}, 'Next follow-up: ', followCell(c)),
       c.lastContact ? h('span', {}, 'Last talked: ' + fmtDate(c.lastContact)) : null,
@@ -726,39 +778,69 @@ function renderDashboard() {
   const t = today();
   const pending = contacts.filter(c => c.nextFollowUp && c.status !== 'Inactive');
   const overdue = pending.filter(c => c.nextFollowUp < t);
-  const due = pending.filter(c => c.nextFollowUp <= t);
-  const stats = [
-    [contacts.length, 'Contacts', contacts.length ? '' : 'Add your first one'],
-    [count('Emailed'), 'Emails sent', 'Logged on timelines'],
-    [count('Call or coffee chat'), 'Conversations', emailed.length ? `${replied.length} of ${emailed.length} people you emailed replied` : 'Log replies to see a rate'],
-    [due.length, 'Follow-ups due', due.length ? (overdue.length ? `${overdue.length} overdue` : 'Due today') : 'All caught up']
-  ];
-  $('#dash-stats').replaceChildren(...stats.map(([n, l, d], i) =>
-    h('div', { class: 'stat', style: `--i:${i}` }, h('div', { class: 'n' }, String(n)), h('div', { class: 'l' }, l), d ? h('div', { class: 'd' + (l === 'Follow-ups due' && due.length ? ' warnd' : '') }, d) : null)));
-  $$('#dash-stats .n').forEach(countUp);
+
+  // Greeting
   const hr = new Date().getHours();
-  const first = ((profile.yourName || '').trim().split(/\s+/)[0] || '');
+  const first = ((load(KEY_PROFILE, {}).yourName || '').trim().split(/\s+/)[0] || '');
   $('#dash-date').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   $('#dash-hello').textContent = `${hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'}${first ? ', ' + first : ''}.`;
+
+  // Summary cards (all numbers come from the contacts and their timelines)
+  const stats = [
+    ['users', contacts.length, 'Contacts', contacts.length ? '' : 'None yet'],
+    ['mail', count('Emailed'), 'Emails sent', emailed.length ? `To ${emailed.length} ${emailed.length === 1 ? 'person' : 'people'}` : 'Log an email on a timeline'],
+    ['reply', count('Replied'), 'Replies received', emailed.length ? `${replied.length} of ${emailed.length} people you emailed replied or talked` : 'Log replies to see a rate'],
+    ['bell', pending.length, 'Follow-ups pending', overdue.length ? `${overdue.length} overdue` : pending.length ? 'None overdue' : 'Nothing scheduled']
+  ];
+  $('#dash-stats').replaceChildren(...stats.map(([ic, n, l, d], i) =>
+    h('div', { class: 'stat', style: `--i:${i}` }, h('div', { class: 'l' }, icon(ic), l), h('div', { class: 'n' }, String(n)), d ? h('div', { class: 'd' + (l === 'Follow-ups pending' && overdue.length ? ' warnd' : '') }, d) : null)));
+  $$('#dash-stats .n').forEach(countUp);
+
+  // Getting started (only for a brand new user)
+  $('#dash-start').replaceChildren(...(contacts.length ? [] : [h('div', { class: 'startbox' },
+    h('h2', {}, 'Get started'),
+    h('p', { class: 'muted small' }, 'Three steps. Your numbers appear here as you go.'),
+    h('div', { class: 'startsteps' },
+      h('div', {}, h('b', {}, h('span', { class: 'n2' }, '1'), 'Write an email'), h('p', {}, 'Answer a few questions and get a draft.'),
+        h('a', { class: 'btn sm', href: '#/writer' }, 'Open the email writer')),
+      h('div', {}, h('b', {}, h('span', { class: 'n2' }, '2'), 'Save the person'), h('p', {}, 'Use "Save as contact" under the draft, or add someone you know.'),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openContactDialog({ firstContact: today() }) }, 'Add contact')),
+      h('div', {}, h('b', {}, h('span', { class: 'n2' }, '3'), 'Follow up'), h('p', {}, 'Set a next follow-up date and it shows up on this page.'),
+        h('a', { class: 'btn ghost sm', href: '#/templates' }, 'Browse templates'))))]));
+
+  // Upcoming follow-ups
   const rel = iso => iso < t ? 'Overdue' : iso === t ? 'Today' : iso === addDays(t, 1) ? 'Tomorrow' : fmtDate(iso);
-  const next3 = pending.slice().sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)).slice(0, 3);
-  $('#dash-upcoming').replaceChildren(...(next3.length
-    ? [h('div', { class: 'card' }, ...next3.map(c => h('div', { class: 'upc' },
+  const next5 = pending.slice().sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp)).slice(0, 5);
+  $('#dash-upcoming').replaceChildren(...(next5.length
+    ? next5.map(c => h('div', { class: 'upc' },
       h('div', { class: 'who' }, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name), h('div', { class: 'meta' }, [c.firm, c.role].filter(Boolean).join(', '))),
-      h('div', { class: 'due' }, h('span', { class: 'tag' + (c.nextFollowUp < t ? ' o' : '') }, rel(c.nextFollowUp))))))]
-    : [h('p', { class: 'empty' }, contacts.length ? 'Nothing scheduled. Open a contact and set a next follow-up date. ' : 'No contacts yet. Write an email and save the person to get reminders. ',
+      h('span', { class: 'tag' + (c.nextFollowUp < t ? ' o' : '') }, rel(c.nextFollowUp))))
+    : [h('p', { class: 'empty' }, contacts.length ? 'Nothing scheduled. Open a contact and set a next follow-up date. ' : 'Reminders appear here once you save a contact with a follow-up date. ',
       contacts.length ? h('a', { href: '#/contacts' }, 'Go to contacts') : h('a', { href: '#/writer' }, 'Open the email writer'))]));
+
+  // Activity chart: last 8 weeks, stacked by type of entry
   const mondayOf = iso => { const d = new Date(iso + 'T12:00:00'); return addDays(iso, -((d.getDay() + 6) % 7)); };
   const thisMon = mondayOf(t);
   const weeks = Array.from({ length: 8 }, (_, i) => addDays(thisMon, -7 * (7 - i)));
-  const perWeek = weeks.map(w => all.filter(e => isIso(e.date) && mondayOf(e.date) === w).length);
-  const max = Math.max(1, ...perWeek);
-  $('#dash-weeks').replaceChildren(...(perWeek.some(Boolean)
-    ? perWeek.map((n, i) => h('div', { class: 'wk', title: `Week of ${fmtDate(weeks[i])}: ${n}` },
-      h('span', { class: 'wn' }, String(n)),
-      h('span', { class: 'wbar', style: `height:${Math.round(70 * n / max)}px` }),
-      h('span', { class: 'wl' }, i === 7 ? 'This week' : fmtDate(weeks[i]))))
-    : [h('p', { class: 'empty' }, 'No logged activity in the last 8 weeks yet.')]));
+  const kind = type => type === 'Emailed' ? 'e' : type === 'Replied' ? 'r' : type === 'Call or coffee chat' ? 'c' : 'o';
+  const per = weeks.map(w => {
+    const m = { e: 0, r: 0, c: 0, o: 0 };
+    all.forEach(e => { if (isIso(e.date) && mondayOf(e.date) === w) m[kind(e.type)]++; });
+    return m;
+  });
+  const totals = per.map(m => m.e + m.r + m.c + m.o);
+  const max = Math.max(1, ...totals);
+  const NAMES = { e: 'Emails', r: 'Replies', c: 'Calls and chats', o: 'Other' };
+  $('#dash-weeks').replaceChildren(...(totals.some(Boolean)
+    ? [h('div', { class: 'chart', role: 'img', 'aria-label': 'Logged activity per week for the last 8 weeks' },
+        ...per.map((m, i) => h('div', { class: 'col', title: `Week of ${fmtDate(weeks[i])}: ` + Object.keys(NAMES).filter(k => m[k]).map(k => `${m[k]} ${NAMES[k].toLowerCase()}`).join(', ') },
+          h('span', { class: 'tot' }, totals[i] ? String(totals[i]) : ''),
+          totals[i] ? h('div', { class: 'stack' }, ...['o', 'c', 'r', 'e'].filter(k => m[k]).map(k => h('span', { class: 'seg ' + k, style: `height:${Math.max(3, Math.round(112 * m[k] / max))}px` }))) : null))),
+      h('div', { class: 'xl' }, ...weeks.map((w, i) => h('span', {}, i === 7 ? 'This week' : fmtDate(w)))),
+      h('div', { class: 'legend' }, ...Object.keys(NAMES).map(k => h('span', {}, h('i', { class: 'seg ' + k }), NAMES[k])))]
+    : [h('p', { class: 'empty' }, 'No logged activity in the last 8 weeks yet. Add interactions on a contact page and they show up here.')]));
+
+  // Recent activity
   const recent = all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
   $('#dash-recent').replaceChildren(...(recent.length
     ? recent.map(e => h('div', { class: 'act' },
@@ -766,6 +848,20 @@ function renderDashboard() {
       h('div', {}, h('a', { href: '#/contact/' + encodeURIComponent(e.c.id) }, e.c.name), `: ${e.type}`, e.text ? h('span', { class: 'muted' }, ` (${e.text.length > 90 ? e.text.slice(0, 90) + '...' : e.text})`) : null)))
     : [h('p', { class: 'empty' }, 'No activity yet. ', h('a', { href: '#/writer' }, 'Write your first email'), ', then log it on a contact page.')]));
 }
+
+/* ---------- settings view ---------- */
+const sf = $('#settings-form');
+function fillSettings() {
+  const p = load(KEY_PROFILE, {});
+  sf.yourName.value = p.yourName || '';
+  sf.about.value = p.about || '';
+}
+sf.addEventListener('submit', e => {
+  e.preventDefault();
+  save(KEY_PROFILE, { ...load(KEY_PROFILE, {}), yourName: sf.yourName.value.trim(), about: sf.about.value.trim() });
+  toast('Settings saved');
+});
+$('#settings-export').addEventListener('click', () => $('#export-csv').click());
 
 /* ---------- shared ---------- */
 function updateBadge() {
@@ -781,19 +877,17 @@ let authMode = 'signin'; // signin | signup | forgot | recovery
 let authMsg = null;      // { text, err } shown above the form
 
 function updateAuthUi() {
-  const link = $('#auth-link');
-  link.hidden = !sb;
-  link.classList.toggle('has-avatar', !!user);
-  if (user) {
-    link.setAttribute('aria-label', 'Account');
-    link.title = user.email || 'Account';
-    link.replaceChildren(h('span', { class: 'avatar' }, ((user.email || '?')[0] || '?').toUpperCase()));
-  } else { link.removeAttribute('aria-label'); link.removeAttribute('title'); link.textContent = 'Sign in'; }
-  $('#storage-note').textContent = !sb
+  $('#auth-link').hidden = !sb;
+  $('#auth-label').textContent = user ? (user.email || 'Account') : 'Sign in';
+  $('#auth-link').title = user ? 'Account' : '';
+  $$('.auth-alt').forEach(a => { a.hidden = !sb || !!user; });
+  const note = !sb
     ? 'Saved only in this browser. Export a CSV for a backup.'
     : user
       ? `Saved to your account (${user.email}). Export a CSV for a backup.`
       : 'Saved only in this browser. Sign in from the Account page to keep contacts in an account.';
+  $('#storage-note').textContent = note;
+  $('#settings-note').textContent = note + ' Deleting your data cannot be undone.';
 }
 
 // Returns true when the signed-in user changed, so the page knows to redraw.

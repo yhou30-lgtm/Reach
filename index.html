@@ -6,22 +6,34 @@
 <title>Reach: networking tools for students</title>
 <meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Without an account your data stays on your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=13">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap bar">
-    <a class="logo" href="#/">Reach<span class="dot">.</span></a>
-    <nav aria-label="Main">
-      <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
-      <a href="#/writer" data-nav="writer">Email writer</a>
-      <a href="#/templates" data-nav="templates">Templates</a>
-      <a href="#/contacts" data-nav="contacts">Contacts</a>
-      <a href="#/followups" data-nav="followups">Follow-ups <span id="due-count" class="count" hidden></span></a>
-      <a href="#/account" data-nav="account" id="auth-link" hidden>Sign in</a>
-    </nav>
+<div class="shell">
+<aside class="side" id="side" aria-label="Sidebar">
+  <a class="brand" href="#/"><span class="mark">R</span><span>Reach</span></a>
+  <nav aria-label="Main">
+    <a href="#/dashboard" data-nav="dashboard"><i data-icon="layout-dashboard"></i><span>Dashboard</span></a>
+    <a href="#/writer" data-nav="writer"><i data-icon="pen-line"></i><span>Email writer</span></a>
+    <a href="#/templates" data-nav="templates"><i data-icon="file-text"></i><span>Templates</span></a>
+    <a href="#/contacts" data-nav="contacts"><i data-icon="users"></i><span>Contacts</span></a>
+    <a href="#/followups" data-nav="followups"><i data-icon="bell"></i><span>Follow-ups</span><span id="due-count" class="count" hidden></span></a>
+  </nav>
+  <div class="side-bottom">
+    <a href="#/settings" data-nav="settings"><i data-icon="settings"></i><span>Settings</span></a>
+    <a href="#/account" data-nav="account" id="auth-link" hidden><i data-icon="user-round"></i><span id="auth-label">Sign in</span></a>
+  </div>
+</aside>
+<div class="scrim" id="scrim"></div>
+<div class="content">
+<header class="mtop">
+  <button class="iconbtn" id="menu-btn" type="button" aria-label="Open menu" aria-controls="side" aria-expanded="false"><i data-icon="menu"></i></button>
+  <a class="brand" href="#/"><span class="mark">R</span><span>Reach</span></a>
+  <div class="land-links">
+    <a class="auth-alt" href="#/account" hidden>Sign in</a>
+    <a class="btn sm" href="#/dashboard">Open app</a>
   </div>
 </header>
 <div id="sync-banner" class="banner" role="alert" hidden></div>
@@ -61,8 +73,8 @@
 
 <!-- WRITER -->
 <section data-view="writer" hidden>
-  <h1 class="pagetitle">Email writer</h1>
-  <p class="lede small">Answer the questions. The draft updates as you type. Anything in [brackets] still needs your input.</p>
+  <div class="pagehead"><h1 class="pagetitle">Email writer</h1>
+  <p class="lede small">Answer the questions. The draft updates as you type. Anything in [brackets] still needs your input.</p></div>
   <div class="split">
     <form id="writer-form" autocomplete="off">
       <fieldset>
@@ -140,22 +152,23 @@
 
 <!-- TEMPLATES -->
 <section data-view="templates" hidden>
-  <h1 class="pagetitle">Templates</h1>
-  <p class="lede small">Starting points for common situations. Replace everything in [brackets], then make it sound like you.</p>
+  <div class="pagehead"><h1 class="pagetitle">Templates</h1><p class="lede small">Starting points for common situations. Replace everything in [brackets], then make it sound like you.</p></div>
   <div id="tpl-filters" class="chips"></div>
   <div id="tpl-list"></div>
 </section>
 
 <!-- CONTACTS -->
 <section data-view="contacts" hidden>
-  <div class="headrow">
-    <h1 class="pagetitle">Contacts</h1>
+  <div class="pagehead headrow">
+    <div><h1 class="pagetitle">Contacts</h1><p class="lede small" id="c-count"></p></div>
     <div class="actions">
-      <button class="btn" id="add-contact" type="button">Add contact</button>
+      <button class="btn ghost" id="export-csv" type="button"><i data-icon="download"></i>Export CSV</button>
+      <label class="btn ghost filebtn"><i data-icon="upload"></i>Import CSV<input id="import-csv" type="file" accept=".csv,text/csv" hidden></label>
+      <button class="btn" id="add-contact" type="button"><i data-icon="plus"></i>Add contact</button>
     </div>
   </div>
   <div class="filters">
-    <input id="c-search" type="search" placeholder="Search name, firm, notes" aria-label="Search contacts">
+    <div class="search"><i data-icon="search"></i><input id="c-search" type="search" placeholder="Search name, firm, notes" aria-label="Search contacts"></div>
     <select id="c-status" aria-label="Filter by status"><option value="">All statuses</option></select>
     <select id="c-sort" aria-label="Sort contacts">
       <option value="followup">Sort: next follow-up</option>
@@ -167,28 +180,40 @@
     <thead><tr><th>Name</th><th>Firm and role</th><th>Status</th><th>Last talked</th><th>Next follow-up</th><th>Notes</th><th></th></tr></thead>
     <tbody></tbody>
   </table></div>
-  <p id="c-empty" class="empty" hidden>No contacts yet. Add one, or save a person from the email writer.</p>
-  <div class="tools">
-    <button class="btn ghost" id="export-csv" type="button">Export CSV</button>
-    <label class="btn ghost filebtn">Import CSV<input id="import-csv" type="file" accept=".csv,text/csv" hidden></label>
-    <button class="btn danger" id="wipe" type="button">Delete all my data</button>
+  <div id="c-empty" class="emptybox" hidden>
+    <i data-icon="users"></i>
+    <h3>No contacts yet</h3>
+    <p>Write your first email, then save the person here. Or add someone you already know.</p>
+    <div class="actions"><a class="btn" href="#/writer"><i data-icon="pen-line"></i>Open the email writer</a><button class="btn ghost" id="add-contact-2" type="button"><i data-icon="plus"></i>Add contact</button></div>
   </div>
   <p id="storage-note" class="muted small"></p>
 </section>
 
 <!-- DASHBOARD -->
 <section data-view="dashboard" hidden>
-  <p class="eyebrow" id="dash-date"></p>
-  <h1 class="pagetitle" id="dash-hello">Dashboard</h1>
-  <p class="lede small">Here is what is happening with your networking. Numbers come from what you log, so record replies and chats to keep them accurate.</p>
+  <div class="pagehead">
+    <p class="eyebrow" id="dash-date"></p>
+    <h1 class="pagetitle" id="dash-hello">Dashboard</h1>
+    <p class="lede small">Here is what is happening with your networking. Numbers come from what you log, so record replies and chats to keep them accurate.</p>
+  </div>
   <div id="dash-stats" class="stats"></div>
-  <div class="dash-head"><h2 class="h2s">Upcoming follow-ups</h2><a href="#/followups">View all &rarr;</a></div>
-  <div id="dash-upcoming"></div>
-  <h2 class="h2s">Recent activity</h2>
-  <div id="dash-recent"></div>
-  <h2 class="h2s">Activity by week</h2>
-  <p class="muted small">Calls, emails and replies you logged, over the last 8 weeks.</p>
-  <div id="dash-weeks" class="weeks"></div>
+  <div id="dash-start"></div>
+  <div class="dgrid">
+    <div>
+      <div class="panel">
+        <div class="panelhead"><h2>Activity</h2><span class="muted small">Last 8 weeks</span></div>
+        <div id="dash-weeks"></div>
+      </div>
+      <div class="panel">
+        <div class="panelhead"><h2>Recent activity</h2></div>
+        <div id="dash-recent"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panelhead"><h2>Upcoming follow-ups</h2><a href="#/followups" class="more">View all <i data-icon="arrow-right"></i></a></div>
+      <div id="dash-upcoming"></div>
+    </div>
+  </div>
 </section>
 
 <!-- PROFILE -->
@@ -199,13 +224,40 @@
 
 <!-- ACCOUNT -->
 <section data-view="account" hidden>
-  <h1 class="pagetitle">Account</h1>
+  <div class="pagehead"><h1 class="pagetitle">Account</h1></div>
   <div id="account-body"></div>
+</section>
+
+<!-- SETTINGS -->
+<section data-view="settings" hidden>
+  <div class="pagehead"><h1 class="pagetitle">Settings</h1><p class="lede small">Your details, your data and your account.</p></div>
+  <div class="panel narrow">
+    <div class="panelhead"><h2>Your details</h2></div>
+    <p class="muted small">The email writer uses these to fill in your name and who you are.</p>
+    <form id="settings-form" autocomplete="off">
+      <label>Your name<input name="yourName" placeholder="Sam Lee"></label>
+      <label>Who you are<input name="about" placeholder="a first-year student at [college] studying economics"></label>
+      <div class="actions"><button class="btn" type="submit">Save</button></div>
+    </form>
+  </div>
+  <div class="panel narrow">
+    <div class="panelhead"><h2>Your data</h2></div>
+    <p class="muted small" id="settings-note"></p>
+    <div class="actions">
+      <button class="btn ghost" id="settings-export" type="button"><i data-icon="download"></i>Export CSV</button>
+      <button class="btn danger" id="wipe" type="button"><i data-icon="trash-2"></i>Delete all my data</button>
+    </div>
+  </div>
+  <div class="panel narrow">
+    <div class="panelhead"><h2>Account</h2></div>
+    <p class="muted small">Sign in, change your password or delete your account.</p>
+    <div class="actions"><a class="btn ghost" href="#/account"><i data-icon="user-round"></i>Go to account</a></div>
+  </div>
 </section>
 
 <!-- PRIVACY -->
 <section data-view="privacy" hidden>
-  <h1 class="pagetitle">Privacy</h1>
+  <div class="pagehead"><h1 class="pagetitle">Privacy</h1></div>
   <div class="prose legal">
     <p>Reach is a student project. This page says in plain words what happens to your information. It is not legal advice.</p>
     <h2 class="h2s">Without an account</h2>
@@ -224,7 +276,7 @@
 
 <!-- FOLLOW-UPS -->
 <section data-view="followups" hidden>
-  <h1 class="pagetitle">Follow-ups</h1>
+  <div class="pagehead"><h1 class="pagetitle">Follow-ups</h1><p class="lede small" id="fu-sub">Who to write to next, most urgent first.</p></div>
   <div id="fu-list"></div>
 </section>
 
@@ -263,11 +315,14 @@
   </form>
 </dialog>
 
-<footer class="wrap foot"><p class="muted small">Reach is a working name. <a href="#/privacy">Privacy</a></p></footer>
+<footer class="foot"><p class="muted small">Reach is a working name. <a href="#/privacy">Privacy</a></p></footer>
+</div>
+</div>
 
-<script src="config.js?v=9"></script>
-<script src="vendor/supabase.js?v=9"></script>
-<script src="templates.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="config.js?v=13"></script>
+<script src="vendor/supabase.js?v=13"></script>
+<script src="icons.js?v=13"></script>
+<script src="templates.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>
