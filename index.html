@@ -7,7 +7,7 @@
 <meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Without an account your data stays on your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=20">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -20,6 +20,13 @@
     <a href="#/templates" data-nav="templates"><i data-icon="file-text"></i><span>Templates</span></a>
     <a href="#/contacts" data-nav="contacts"><i data-icon="users"></i><span>Contacts</span></a>
     <a href="#/followups" data-nav="followups"><i data-icon="bell"></i><span>Follow-ups</span><span id="due-count" class="count" hidden></span></a>
+    <a href="#/recruit" data-nav="recruit"><i data-icon="briefcase"></i><span>Recruit</span></a>
+    <div class="subnav" id="recruit-sub" hidden aria-label="Recruit sections">
+      <a href="#/recruit" data-sub="overview">Overview</a>
+      <a href="#/recruit/applications" data-sub="applications">Applications</a>
+      <a href="#/recruit/calendar" data-sub="calendar">Calendar</a>
+      <a href="#/recruit/prep" data-sub="prep">Interview Prep</a>
+    </div>
   </nav>
   <div class="side-bottom">
     <a href="#/settings" data-nav="settings"><i data-icon="settings"></i><span>Settings</span></a>
@@ -299,6 +306,10 @@
 </section>
 
 <!-- FOLLOW-UPS -->
+<section data-view="recruit" hidden>
+  <div id="recruit-root"></div>
+</section>
+
 <section data-view="followups" hidden>
   <div class="pagehead"><h1 class="pagetitle">Follow-ups</h1><p class="lede small" id="fu-sub">Who to write to next, most urgent first.</p></div>
   <div id="fu-list"></div>
@@ -343,10 +354,11 @@
 </div>
 </div>
 
-<script src="config.js?v=16"></script>
-<script src="vendor/supabase.js?v=16"></script>
-<script src="icons.js?v=16"></script>
-<script src="templates.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="config.js?v=20"></script>
+<script src="vendor/supabase.js?v=20"></script>
+<script src="icons.js?v=20"></script>
+<script src="templates.js?v=20"></script>
+<script src="app.js?v=20"></script>
+<script src="recruit.js?v=20"></script>
 </body>
 </html>

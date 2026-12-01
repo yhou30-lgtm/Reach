@@ -310,12 +310,13 @@ function renderWhy(f) {
 }
 
 /* ---------- routing ---------- */
-const VIEWS = ['home', 'dashboard', 'writer', 'templates', 'contacts', 'profile', 'followups', 'account', 'settings', 'privacy'];
+const VIEWS = ['home', 'dashboard', 'writer', 'templates', 'contacts', 'profile', 'followups', 'account', 'settings', 'privacy', 'recruit'];
 function where() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   let name = parts[0] || 'home';
   let arg = null;
   if (name === 'contact') { name = 'profile'; arg = decodeURIComponent(parts[1] || ''); }
+  if (name === 'recruit') arg = parts.slice(1).join('/');
   if (!VIEWS.includes(name)) name = 'home';
   return { name, arg };
 }
@@ -333,6 +334,8 @@ function render() {
   if (name === 'account') renderAccount();
   if (name === 'settings') fillSettings();
   if (name === 'writer') syncWriterProfile();
+  $('#recruit-sub').hidden = name !== 'recruit';
+  if (name === 'recruit' && window.Recruit) window.Recruit.render(arg);
   updateBadge();
   updateAuthUi();
 }
@@ -614,8 +617,9 @@ $('#import-csv').addEventListener('change', async e => {
 });
 $('#wipe').addEventListener('click', () => {
   const where = user ? 'from your account' : 'from this browser';
-  if (!confirm(`Delete all contacts ${where}? Export a CSV first if you want a backup. This cannot be undone.`)) return;
+  if (!confirm(`Delete all contacts and all Recruit applications ${where}? Export a CSV first if you want a backup. This cannot be undone.`)) return;
   contacts = [];
+  if (window.Recruit) window.Recruit.wipe();
   if (user) saveContacts(); // removes the rows in the account; the browser's guest copy is left alone
   else {
     try { localStorage.removeItem(KEY_CONTACTS); localStorage.removeItem(KEY_PROFILE); } catch (e) { /* ignore */ }
@@ -764,6 +768,7 @@ function renderProfile(id) {
     h('div', { class: 'actions' }, d.btn,
       h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openContactDialog(c) }, 'Edit details')),
     d.box,
+    window.Recruit ? window.Recruit.contactBlock(c.id) : null,
     h('h2', { class: 'h2s' }, 'Timeline'),
     timeline,
     form].filter(Boolean));
@@ -898,6 +903,7 @@ async function applySession(session) {
   if (!changed) return false;
   if (user) await loadCloud();
   else { contacts = loadGuest(); synced = new Map(); setSyncError(''); }
+  if (window.Recruit) await window.Recruit.onUserChange();
   return true;
 }
 if (sb) {
@@ -972,6 +978,7 @@ function renderAccount() {
       h('p', {}, 'Signed in as ', h('b', {}, user.email), '.'),
       h('p', {}, `${contacts.length} contact${contacts.length === 1 ? '' : 's'} saved in your account.`),
       msg,
+      window.Recruit ? window.Recruit.accountBlock(say) : null,
       local.length ? h('div', {},
         h('h2', {}, 'Contacts saved in this browser'),
         h('p', {}, `${local.length} contact${local.length === 1 ? ' is' : 's are'} saved in this browser and not in your account.`),
@@ -1136,6 +1143,10 @@ function homeDemo() {
   new IntersectionObserver(([en]) => { visible = en.isIntersecting; sync(); }, { threshold: 0.3 }).observe(root);
   document.addEventListener('visibilitychange', sync);
 }
+
+// Shared helpers for recruit.js. It reads contacts through these and never keeps its own copy of them.
+window.ReachCore = { h, $, $$, icon, toast, today, addDays, fmtDate, isIso, isUuid, uid, load, save, csvCell, safeUrl, initials, statusTag, followCell, hist,
+  getContacts: () => contacts, getUser: () => user, getSb: () => sb, setSyncError, rerender: () => render() };
 
 renderTemplates();
 render();
