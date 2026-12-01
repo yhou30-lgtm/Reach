@@ -7,7 +7,7 @@
 <meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Without an account your data stays on your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -116,6 +116,7 @@
       <fieldset>
         <legend>The person</legend>
         <label>Their name<input name="toName" placeholder="Jane Doe"></label>
+        <label>Their email (optional)<input name="toEmail" type="email" placeholder="jane@example.com" autocomplete="off"></label>
         <div class="two">
           <label>Firm<input name="toFirm" placeholder="Example Capital"></label>
           <label>Role<input name="toRole" placeholder="Associate"></label>
@@ -165,6 +166,7 @@
       <div id="why" class="why"></div>
       <div class="actions">
         <button class="btn" id="copy-email" type="button">Copy email</button>
+        <button class="btn ghost" id="gmail-draft" type="button"><i data-icon="mail"></i>Draft in Gmail</button>
         <button class="btn ghost" id="save-contact" type="button">Save as contact</button>
         <button class="btn ghost" id="regen" type="button">Reset draft</button>
       </div>
@@ -292,10 +294,13 @@
   <div class="prose legal">
     <p>Reach is a student project. This page says in plain words what happens to your information. It is not legal advice.</p>
     <h2 class="h2s">Without an account</h2>
-    <p>Your contacts, notes and email drafts stay in this browser on this device. They are not sent to any server. Clearing your browser data deletes them.</p>
+    <p>Your contacts, notes and email drafts stay in this browser on this device. They are not sent to any server, except when you press the Gmail button (see below). Clearing your browser data deletes them.</p>
     <h2 class="h2s">With an account</h2>
     <p>The site stores your email address, and your contacts and notes, in an online database run by Supabase. Your password is handled by Supabase's sign-in service, and the site owner does not see it.</p>
     <p>Database rules let each signed-in person read and change only their own contacts. The site owner has administrator access to the database, so can technically see what is stored, including your email address and notes. The site owner does not plan to read it, but you should know it is possible.</p>
+    <h2 class="h2s">Gmail drafts</h2>
+    <p>The <b>Draft in Gmail</b> button sends the recipient, subject and text of that one email to Gmail, in your own Google account, and only when you press it. Reach does not read your inbox, your contacts in Google or any email you did not write here.</p>
+    <p>By default the button opens a new Gmail message with the text filled in, which means the text travels in the link to Google. If the site owner has switched on the direct option, Google asks your permission first. Reach then asks Gmail to create one draft and uses the permission for nothing else. The permission Google offers for this ("compose") is broader than creating drafts: it technically also allows sending. Reach never sends. The temporary access token is kept in memory only and is gone when you close the page. You can remove access at any time in your Google Account's security settings.</p>
     <h2 class="h2s">What to keep out</h2>
     <p>Contacts are real people. Store professional details and what you discussed. Avoid anything sensitive about them, such as health, finances or anything they told you in confidence.</p>
     <h2 class="h2s">Deleting your data</h2>
@@ -354,11 +359,12 @@
 </div>
 </div>
 
-<script src="config.js?v=20"></script>
-<script src="vendor/supabase.js?v=20"></script>
-<script src="icons.js?v=20"></script>
-<script src="templates.js?v=20"></script>
-<script src="app.js?v=20"></script>
-<script src="recruit.js?v=20"></script>
+<script src="config.js?v=21"></script>
+<script src="vendor/supabase.js?v=21"></script>
+<script src="icons.js?v=21"></script>
+<script src="templates.js?v=21"></script>
+<script src="app.js?v=21"></script>
+<script src="recruit.js?v=21"></script>
+<script src="gmail.js?v=21"></script>
 </body>
 </html>

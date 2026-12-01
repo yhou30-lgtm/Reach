@@ -4,5 +4,8 @@
 // While both are empty the site works in guest mode only and hides sign in.
 window.REACH_CONFIG = {
   supabaseUrl: 'https://hjsumgrowpagivzagkxa.supabase.co',
-  supabaseKey: 'sb_publishable_kas1NeIx6rVG0_mgUCPekQ_mIk2jFhR'
+  supabaseKey: 'sb_publishable_kas1NeIx6rVG0_mgUCPekQ_mIk2jFhR',
+  // Optional. A Google OAuth client ID (Web application) switches on direct Gmail drafts.
+  // It is public by design. Leave it empty to use the Gmail compose link instead.
+  googleClientId: ''
 };

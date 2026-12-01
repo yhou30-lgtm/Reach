@@ -414,10 +414,14 @@ $$('[data-variant]').forEach(b => b.addEventListener('click', () => {
 $('#shorter').addEventListener('click', () => { wf.len.value = 'short'; generate(); });
 $('#chatty').addEventListener('click', () => { wf.tone.value = 'conversational'; generate(); });
 $('#copy-email').addEventListener('click', e => copyText(`Subject: ${outSubject.value}\n\n${outBody.value}`, e.currentTarget));
+$('#gmail-draft').addEventListener('click', e => {
+  const f = formValues();
+  if (window.ReachGmail) window.ReachGmail.draft({ to: f.toEmail, subject: outSubject.value, body: outBody.value }, e.currentTarget);
+});
 $('#save-contact').addEventListener('click', () => {
   const f = formValues();
   openContactDialog({
-    name: f.toName, firm: f.toFirm, role: f.toRole,
+    name: f.toName, email: f.toEmail || '', firm: f.toFirm, role: f.toRole,
     status: 'Emailed', firstContact: today(), lastContact: today(), nextFollowUp: addDays(today(), 7),
     notes: f.why ? `Wrote about ${f.why}.` : '',
     history: [{ id: uid(), date: today(), type: 'Emailed', text: outSubject.value.trim() }]
@@ -640,6 +644,10 @@ function followUpDraft(c) {
   }
   return `Hi ${first},\n\nI wanted to follow up on my earlier note in case it got buried. I know your schedule is busy.\n\nIf a call is not possible, even a few lines of advice about [topic] would help. If now is not a good time, I understand.\n\nThank you,\n[Your name]`;
 }
+function followUpSubject(c) {
+  const chat = hist(c).filter(e => e.type === 'Call or coffee chat').pop();
+  return (chat || c.status === 'Talked') ? 'Thank you' : 'Following up';
+}
 // Returns a button and a box; the box shows an editable draft when the button is pressed.
 function draftControl(c, label = 'Draft message') {
   const box = h('div', { class: 'draft', hidden: true });
@@ -648,7 +656,8 @@ function draftControl(c, label = 'Draft message') {
     const ta = h('textarea', { rows: 8 });
     ta.value = followUpDraft(c);
     box.replaceChildren(ta,
-      h('div', { class: 'actions' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: e => copyText(ta.value, e.currentTarget) }, 'Copy')),
+      h('div', { class: 'actions' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: e => copyText(ta.value, e.currentTarget) }, 'Copy'),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: e => { if (window.ReachGmail) window.ReachGmail.draft({ to: c.email, subject: followUpSubject(c), body: ta.value }, e.currentTarget); } }, icon('mail'), 'Draft in Gmail')),
       h('p', { class: 'muted small' }, 'Text in [brackets] comes from your notes or needs your input. Rewrite it in your own words before sending.'));
     box.hidden = false;
   } }, label);
