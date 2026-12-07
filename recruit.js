@@ -170,7 +170,7 @@ function nextAction(a) {
   return null;
 }
 const submitted = a => !!a.dateApplied || ['applied', 'interview', 'offer'].includes(stageOf(a.status).type);
-const reachedInterview = a => ['interview', 'offer'].includes(stageOf(a.status).type) || a.timeline.some(e => e.type === 'Interview invitation' || e.type === 'Interview experience');
+const reachedInterview = a => ['interview', 'offer'].includes(stageOf(a.status).type) || a.interviews.length > 0 || a.timeline.some(e => e.type === 'Interview invitation' || e.type === 'Interview experience');
 const upcomingEvents = (a, type) => a.timeline.filter(e => e.type === type && isIso(e.scheduledFor) && e.scheduledFor >= today());
 
 /* ---------- small UI helpers ---------- */
@@ -372,7 +372,7 @@ function renderOverview() {
   const interviews = apps.filter(a => stageOf(a.status).type === 'interview');
   const offers = apps.filter(a => stageOf(a.status).type === 'offer');
   const upDeadlines = active.filter(a => stageOf(a.status).type === 'pre' && !a.dateApplied && a.deadline && a.deadline >= t).sort((x, y) => x.deadline.localeCompare(y.deadline));
-  const upInterviews = active.flatMap(a => upcomingEvents(a, 'Interview invitation').map(e => ({ a, e }))).sort((x, y) => x.e.scheduledFor.localeCompare(y.e.scheduledFor));
+  const upInterviews = active.flatMap(a => upcomingEvents(a, 'Interview invitation').map(e => ({ a, e })).concat(a.interviews.filter(iv => iv.date >= t).map(iv => ({ a, e: { scheduledFor: iv.date, text: iv.round || 'Interview' } })))).sort((x, y) => x.e.scheduledFor.localeCompare(y.e.scheduledFor));
   const overdue = active.flatMap(a => a.tasks.filter(k => !k.done && k.due && k.due < t).map(k => ({ a, k }))).sort((x, y) => x.k.due.localeCompare(y.k.due));
   const dueToday = active.flatMap(a => a.tasks.filter(k => !k.done && k.due === t));
   const root = h('div', { class: 'view-rc' });
@@ -631,17 +631,198 @@ function renderDetail(id) {
     a.notes ? h('div', {}, h('h3', { class: 'h3s' }, 'Notes'), h('p', { class: 'pre' }, a.notes)) : null,
     a.jd ? h('details', { class: 'owned', open: a.notes ? null : 'open' }, h('summary', {}, 'Job description'), h('p', { class: 'pre' }, a.jd)) : null) : null;
 
-  root.append(h('div', { class: 'dgrid' }, h('div', {}, timelinePanel, notesPanel), h('div', {}, details, contactsPanel, tasksPanel)));
+  const ivs = a.interviews.slice().sort((x, y) => (y.date || '').localeCompare(x.date || ''));
+  const interviewsPanel = h('div', { class: 'panel' }, h('div', { class: 'panelhead' }, h('h2', {}, 'Interviews'), h('button', { class: 'btn sm', type: 'button', onclick: () => openInterviewDialog(a) }, icon('plus'), 'Log interview')),
+    ivs.length ? h('div', {}, ivs.map(iv => interviewCard(a, iv, false))) : h('p', { class: 'muted' }, 'No interviews logged. Record each round here, with the questions and what to improve.'));
+  root.append(h('div', { class: 'dgrid' }, h('div', {}, timelinePanel, interviewsPanel, notesPanel), h('div', {}, details, contactsPanel, tasksPanel)));
   return root;
 }
 
-/* ---------- Phase 2 pages ---------- */
-function renderNext(title, lede, points) {
-  return h('div', { class: 'view-rc' }, pageHead(null, title, lede),
-    h('div', { class: 'panel narrow' }, h('div', { class: 'panelhead' }, h('h2', {}, 'Coming in the next phase')),
-      h('ul', { class: 'checks' }, points.map(p => h('li', {}, p))),
-      h('p', { class: 'muted small' }, 'Applications already store the dates this page will use. Deadlines and scheduled interviews you log now will appear here when it is built.'),
-      h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/recruit/applications' }, 'Go to applications'))));
+/* ---------- Calendar ---------- */
+const cal = { y: null, m: null, day: '' };
+const pad2 = n => String(n).padStart(2, '0');
+const isoOf = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+const KIND_NAMES = { deadline: 'Deadline', interview: 'Interview', network: 'Networking', task: 'Task', followup: 'Follow-up' };
+function calendarEvents() {
+  const ev = [], seen = new Set();
+  const add = (date, kind, text, a, extra = {}) => { if (isIso(date)) ev.push({ date, kind, text, a, ...extra }); };
+  for (const a of apps) {
+    if (isActive(a) && stageOf(a.status).type === 'pre' && !a.dateApplied && a.deadline) add(a.deadline, 'deadline', 'Application deadline', a);
+    for (const e of a.timeline) if (SCHEDULED_TYPES.includes(e.type) && e.scheduledFor) add(e.scheduledFor, e.type === 'Interview invitation' ? 'interview' : 'network', e.type, a);
+    for (const iv of a.interviews) add(iv.date, 'interview', iv.round ? 'Interview: ' + iv.round : 'Interview', a);
+    if (!isActive(a)) continue;
+    for (const k of a.tasks) if (!k.done && k.due) add(k.due, 'task', k.text, a);
+    for (const id of a.contactIds) {
+      const c = contactById(id);
+      if (!c || !c.nextFollowUp || c.status === 'Inactive' || seen.has(c.id + c.nextFollowUp)) continue;
+      seen.add(c.id + c.nextFollowUp);
+      add(c.nextFollowUp, 'followup', 'Follow up with ' + c.name, a, { contact: c });
+    }
+  }
+  return ev.sort((x, y) => x.date.localeCompare(y.date) || x.kind.localeCompare(y.kind));
+}
+const evLabel = e => e.contact ? e.text : `${e.a.company}: ${e.text}`;
+const evHref = e => e.contact ? '#/contact/' + encodeURIComponent(e.contact.id) : '#/recruit/application/' + encodeURIComponent(e.a.id);
+function evChip(e) { return h('a', { class: 'cev k-' + e.kind, href: evHref(e), title: `${KIND_NAMES[e.kind]}: ${evLabel(e)}` }, e.contact ? e.contact.name : e.a.company); }
+
+function renderCalendar() {
+  const root = h('div', { class: 'view-rc' });
+  root.append(pageHead(null, 'Calendar', 'Deadlines, interviews, networking, tasks and follow-ups from your applications.'));
+  if (!apps.length) {
+    root.append(emptyBox('Nothing to show yet', 'Add an application with a deadline, or log a scheduled interview, and it appears here.',
+      h('button', { class: 'btn', type: 'button', onclick: () => openAppDialog(null) }, icon('plus'), 'Add application')));
+    return root;
+  }
+  const t = today();
+  if (cal.y === null) { cal.y = +t.slice(0, 4); cal.m = +t.slice(5, 7) - 1; }
+  const ev = calendarEvents();
+  const byDay = new Map();
+  ev.forEach(e => { if (!byDay.has(e.date)) byDay.set(e.date, []); byDay.get(e.date).push(e); });
+  const go = n => { cal.m += n; if (cal.m < 0) { cal.m = 11; cal.y--; } if (cal.m > 11) { cal.m = 0; cal.y++; } cal.day = ''; renderCurrent(); };
+  const pick = iso => { cal.day = cal.day === iso ? '' : iso; renderCurrent(); };
+  const title = new Date(cal.y, cal.m, 1, 12).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const cells = [];
+  for (let i = 0; i < new Date(cal.y, cal.m, 1, 12).getDay(); i++) cells.push(h('div', { class: 'cday blank' }));
+  for (let d = 1, n = new Date(cal.y, cal.m + 1, 0).getDate(); d <= n; d++) {
+    const iso = isoOf(cal.y, cal.m, d), list = byDay.get(iso) || [];
+    cells.push(h('div', { class: 'cday' + (iso === t ? ' today' : '') + (iso === cal.day ? ' sel' : '') },
+      h('button', { class: 'cnum', type: 'button', 'aria-label': fmtDate(iso) + (list.length ? `, ${list.length} event${list.length === 1 ? '' : 's'}` : ''), 'aria-pressed': iso === cal.day ? 'true' : 'false', onclick: () => pick(iso) }, String(d)),
+      ...list.slice(0, 2).map(evChip),
+      list.length > 2 ? h('button', { class: 'cmore', type: 'button', onclick: () => pick(iso) }, `+${list.length - 2} more`) : null));
+  }
+  const grid = h('div', { class: 'panel' },
+    h('div', { class: 'panelhead' }, h('h2', {}, title), h('div', { class: 'actions' },
+      h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Previous month', onclick: () => go(-1) }, '←'),
+      h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { cal.y = null; cal.day = ''; renderCurrent(); } }, 'Today'),
+      h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': 'Next month', onclick: () => go(1) }, '→'))),
+    h('div', { class: 'cgrid', role: 'grid' }, ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(w => h('div', { class: 'cdow' }, w)), cells),
+    h('div', { class: 'clegend' }, Object.entries(KIND_NAMES).map(([k, v]) => h('span', {}, h('i', { class: 'k-' + k }), v))));
+
+  const side = cal.day ? ev.filter(e => e.date === cal.day) : ev.filter(e => e.date >= t && e.date <= addDays(t, 30)).slice(0, 15);
+  const sideTitle = cal.day ? fmtDate(cal.day) : 'Coming up (next 30 days)';
+  const sidePanel = h('div', { class: 'panel' }, h('div', { class: 'panelhead' }, h('h2', {}, sideTitle), cal.day ? h('button', { class: 'linkbtn', type: 'button', onclick: () => pick(cal.day) }, 'Clear') : null),
+    side.length ? h('ul', { class: 'mini' }, side.map(e => h('li', {}, h('a', { class: 'cev k-' + e.kind, href: evHref(e) }, evLabel(e)), h('span', { class: 'r' }, cal.day ? KIND_NAMES[e.kind] : fmtDate(e.date) + ' | ' + rel(e.date)))))
+      : h('p', { class: 'muted' }, cal.day ? 'Nothing on this day.' : 'Nothing in the next 30 days.'));
+  root.append(h('div', { class: 'calwrap' }, grid, sidePanel));
+  return root;
+}
+
+/* ---------- Interview Prep ---------- */
+const FORMATS = ['Phone', 'Video', 'In person', 'Group or assessment centre', 'Other'];
+const ROUNDS = ['Phone screen', 'First round', 'Second round', 'Superday', 'Final round'];
+const THANKS = [['na', 'Not needed'], ['todo', 'To send'], ['sent', 'Sent']];
+const thanksName = v => (THANKS.find(x => x[0] === v) || THANKS[0])[1];
+const ivDlg = h('dialog', { id: 'iv-dialog' });
+document.body.append(ivDlg);
+
+function openInterviewDialog(app, existing) {
+  const iv = existing || { date: today(), thankYou: 'todo', questions: [] };
+  const qs = (Array.isArray(iv.questions) ? iv.questions : []).map(q => ({ q: q.q || '', a: q.a || '' }));
+  if (!qs.length) qs.push({ q: '', a: '' });
+  const contacts = C.getContacts().slice().sort((x, y) => (x.name || '').localeCompare(y.name || ''));
+  const f = {
+    app: h('select', { name: 'app', required: 'required', disabled: app ? 'disabled' : null }, app ? [h('option', { value: app.id }, `${app.company} | ${app.position}`)]
+      : [h('option', { value: '' }, 'Choose an application')].concat(apps.map(a => h('option', { value: a.id }, `${a.company} | ${a.position}`)))),
+    date: h('input', { name: 'date', type: 'date', required: 'required', value: iv.date || '' }),
+    round: h('input', { name: 'round', value: iv.round || '', list: 'rc-rounds', placeholder: 'First round' }),
+    format: h('select', { name: 'format' }, [h('option', { value: '' }, 'Not set')].concat(FORMATS.map(x => h('option', { value: x, selected: iv.format === x ? 'selected' : null }, x)))),
+    who: h('input', { name: 'who', value: iv.who || '', placeholder: 'Interviewer name' }),
+    role: h('input', { name: 'role', value: iv.role || '', placeholder: 'Position, for example VP' }),
+    contact: h('select', { name: 'contact' }, [h('option', { value: '' }, 'Not linked')].concat(contacts.map(c => h('option', { value: c.id, selected: iv.contactId === c.id ? 'selected' : null }, c.name + (c.firm ? ' (' + c.firm + ')' : ''))))),
+    rating: h('select', { name: 'rating' }, [h('option', { value: '' }, 'Not rated')].concat([1, 2, 3, 4, 5].map(n => h('option', { value: String(n), selected: iv.rating === n ? 'selected' : null }, `${n} of 5`)))),
+    thanks: h('select', { name: 'thanks' }, THANKS.map(x => h('option', { value: x[0], selected: (iv.thankYou || 'todo') === x[0] ? 'selected' : null }, x[1]))),
+    notes: h('textarea', { name: 'notes', rows: 3, placeholder: 'How it went, what stood out' }, iv.notes || ''),
+    improve: h('textarea', { name: 'improve', rows: 3, placeholder: 'What to practice before the next one' }, iv.improve || '')
+  };
+  const qBox = h('div');
+  function drawQs() {
+    qBox.replaceChildren(...qs.map((x, i) => {
+      const q = h('textarea', { rows: 2, 'aria-label': 'Question ' + (i + 1), placeholder: 'Question asked' }, x.q);
+      const a = h('textarea', { rows: 3, 'aria-label': 'Your answer ' + (i + 1), placeholder: 'What you said, or what you would say next time' }, x.a);
+      q.addEventListener('input', () => { x.q = q.value; });
+      a.addEventListener('input', () => { x.a = a.value; });
+      return h('div', { class: 'ivq' }, q, a, h('button', { class: 'linkbtn', type: 'button', onclick: () => { qs.splice(i, 1); drawQs(); } }, 'Remove question'));
+    }));
+  }
+  drawQs();
+  const form = h('form', { method: 'dialog' },
+    h('h2', {}, existing ? 'Edit interview' : 'Log interview'),
+    h('datalist', { id: 'rc-rounds' }, ROUNDS.map(r => h('option', { value: r }))),
+    field('Application', f.app),
+    h('div', { class: 'two' }, field('Date', f.date), field('Round', f.round)),
+    h('div', { class: 'two' }, field('Format', f.format), field('Linked contact (optional)', f.contact)),
+    h('div', { class: 'two' }, field('Interviewer', f.who), field('Interviewer position', f.role)),
+    h('h3', { class: 'h3s' }, 'Questions and your answers'), qBox,
+    h('div', { class: 'actions' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { qs.push({ q: '', a: '' }); drawQs(); } }, icon('plus'), 'Add question')),
+    field('Notes', f.notes),
+    h('div', { class: 'two' }, field('Self-assessment', f.rating), field('Thank-you email', f.thanks)),
+    field('Areas to improve', f.improve),
+    h('div', { class: 'actions' }, h('button', { class: 'btn', type: 'submit' }, 'Save'), h('button', { class: 'btn ghost', type: 'button', onclick: () => ivDlg.close() }, 'Cancel')));
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const target = app || appById(f.app.value);
+    if (!target || !isIso(f.date.value)) { toast('Choose an application and a date.'); return; }
+    const next = {
+      date: f.date.value, round: f.round.value.trim(), format: f.format.value, who: f.who.value.trim(), role: f.role.value.trim(), contactId: f.contact.value,
+      rating: f.rating.value ? Number(f.rating.value) : 0, thankYou: f.thanks.value, notes: f.notes.value.trim(), improve: f.improve.value.trim(),
+      questions: qs.map(x => ({ q: x.q.trim(), a: x.a.trim() })).filter(x => x.q || x.a)
+    };
+    if (existing) Object.assign(existing, next);
+    else target.interviews.push({ id: uid(), createdAt: new Date().toISOString(), ...next });
+    ivDlg.close(); persist(); renderCurrent(); toast(existing ? 'Interview saved' : 'Interview logged');
+  });
+  ivDlg.replaceChildren(form);
+  ivDlg.showModal();
+  (app || existing ? f.round : f.app).focus();
+}
+
+function interviewCard(a, iv, showApp) {
+  const upcoming = iv.date >= today();
+  const head = showApp ? appLink(a, `${a.company} | ${a.position}`) : (iv.round || 'Interview');
+  const line = [showApp ? iv.round : '', iv.format, fmtDate(iv.date)].filter(Boolean).join(' | ');
+  const who = [iv.who, iv.role].filter(Boolean).join(', ');
+  const contact = iv.contactId ? contactById(iv.contactId) : null;
+  const thank = h('select', { 'aria-label': 'Thank-you email status', class: 'thanksel', onchange: e => { iv.thankYou = e.target.value; changed(); } },
+    THANKS.map(x => h('option', { value: x[0], selected: (iv.thankYou || 'na') === x[0] ? 'selected' : null }, 'Thank-you: ' + x[1])));
+  const qs = (iv.questions || []);
+  const extra = [
+    qs.length ? h('div', {}, h('h3', { class: 'h3s' }, 'Questions and answers'), h('ol', { class: 'ivqa' }, qs.map(x => h('li', {}, h('div', { class: 'strong' }, x.q || 'Question not recorded'), x.a ? h('p', { class: 'pre' }, x.a) : null)))) : null,
+    iv.notes ? h('div', {}, h('h3', { class: 'h3s' }, 'Notes'), h('p', { class: 'pre' }, iv.notes)) : null,
+    iv.improve ? h('div', {}, h('h3', { class: 'h3s' }, 'Areas to improve'), h('p', { class: 'pre' }, iv.improve)) : null].filter(Boolean);
+  return h('div', { class: 'ivcard' },
+    h('div', { class: 'panelhead' }, h('div', {}, h('h3', { class: 'ivt' }, head, upcoming ? h('span', { class: 'tag', style: 'margin-left:8px' }, 'Upcoming') : null), h('p', { class: 'muted small' }, line)),
+      h('div', { class: 'actions' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openInterviewDialog(showApp ? null : a, iv) }, icon('pencil'), 'Edit'),
+        h('button', { class: 'btn ghost sm dangertext', type: 'button', onclick: () => { if (confirm('Delete this interview record? This cannot be undone.')) { a.interviews = a.interviews.filter(x => x.id !== iv.id); changed(); toast('Interview deleted'); } } }, icon('trash-2'), 'Delete'))),
+    h('div', { class: 'rmeta' },
+      who ? h('span', {}, 'With ', contact ? h('a', { href: '#/contact/' + encodeURIComponent(contact.id) }, who || contact.name) : who) : null,
+      iv.rating ? h('span', { class: 'tag' }, `Self-assessment ${iv.rating} of 5`) : null, thank),
+    extra.length ? h('details', { class: 'owned' }, h('summary', {}, 'Questions, notes and areas to improve'), ...extra) : null);
+}
+
+function renderPrep() {
+  const root = h('div', { class: 'view-rc' });
+  root.append(pageHead(null, 'Interview Prep', 'Record every interview and what you learned from it.',
+    apps.length ? [h('button', { class: 'btn', type: 'button', onclick: () => openInterviewDialog(null) }, icon('plus'), 'Log interview')] : null));
+  if (!apps.length) {
+    root.append(emptyBox('Add an application first', 'Each interview belongs to an application, and one application can have several rounds.',
+      h('button', { class: 'btn', type: 'button', onclick: () => openAppDialog(null) }, icon('plus'), 'Add application')));
+    return root;
+  }
+  const all = apps.flatMap(a => a.interviews.map(iv => ({ a, iv }))).sort((x, y) => (y.iv.date || '').localeCompare(x.iv.date || ''));
+  const rated = all.filter(x => x.iv.rating);
+  const stat = (label, n, note) => h('div', { class: 'stat' }, h('div', { class: 'l' }, label), h('div', { class: 'n' }, String(n)), note ? h('div', { class: 'd' }, note) : null);
+  root.append(h('div', { class: 'stats rc-stats' },
+    stat('Interviews logged', all.length),
+    stat('Upcoming', all.filter(x => x.iv.date >= today()).length),
+    stat('Thank-yous to send', all.filter(x => x.iv.thankYou === 'todo' && x.iv.date <= today()).length),
+    stat('Average self-assessment', rated.length ? (rated.reduce((s, x) => s + x.iv.rating, 0) / rated.length).toFixed(1) : 'None', rated.length ? 'Out of 5' : 'Rate an interview to see this')));
+  if (!all.length) {
+    root.append(emptyBox('No interviews logged yet', 'After each interview, write down who you met, what they asked and what to improve. It is the best prep for the next round.',
+      h('button', { class: 'btn', type: 'button', onclick: () => openInterviewDialog(null) }, icon('plus'), 'Log interview')));
+    return root;
+  }
+  root.append(h('div', {}, all.map(({ a, iv }) => interviewCard(a, iv, true))));
+  return root;
 }
 
 /* ---------- CSV export ---------- */
@@ -675,8 +856,8 @@ function render(arg, keepScroll) {
   let body;
   if (sub === 'applications') body = renderApplications();
   else if (sub === 'application') body = renderDetail(decodeURIComponent(parts[1] || ''));
-  else if (sub === 'calendar') body = renderNext('Calendar', 'Deadlines, interviews and networking in one monthly view.', ['A monthly calendar and an upcoming events list', 'Application deadlines, interviews, networking calls, coffee chats, follow-ups and superdays', 'Click an event to open its application or contact']);
-  else if (sub === 'prep') body = renderNext('Interview Prep', 'Record every interview and what you learned from it.', ['Interviewer name and position, date, round and format', 'Questions asked, your answers and notes', 'Self-assessment, areas to improve and thank-you email status', 'Several interviews per application']);
+  else if (sub === 'calendar') body = renderCalendar();
+  else if (sub === 'prep') body = renderPrep();
   else body = renderOverview();
   const banner = (C.getUser() && syncOff) ? h('div', { class: 'banner soft', role: 'status' }, 'Sync for Recruit is not set up on this account yet, so applications are saved in this browser only. See supabase-recruit.sql in the project to turn it on.') : null;
   root.replaceChildren(...[banner, body].filter(Boolean));

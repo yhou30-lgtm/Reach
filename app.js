@@ -309,6 +309,12 @@ function renderWhy(f) {
     h('ul', {}, ...whyItWorks(f).map(([a, b]) => h('li', {}, h('b', {}, a + ' '), b))));
 }
 
+/* ---------- empty states ---------- */
+function emptyState(iconName, title, text, ...actions) {
+  return h('div', { class: 'emptybox compact' }, icon(iconName), h('h3', {}, title), h('p', {}, text), actions.length ? h('div', { class: 'actions' }, actions) : null);
+}
+const writeBtn = label => h('a', { class: 'btn sm', href: '#/writer' }, icon('pen-line'), label);
+
 /* ---------- routing ---------- */
 const VIEWS = ['home', 'dashboard', 'writer', 'contacts', 'profile', 'followups', 'account', 'settings', 'privacy', 'recruit'];
 function where() {
@@ -378,8 +384,10 @@ function updateConnLabel() {
   $('#conn-detail-label').firstChild.textContent = label;
   wf.connDetail.placeholder = example;
 }
+const TPL_DEFAULT = 'Pick one to load a ready-made email you can edit. Or fill in the form and the draft writes itself.';
 function generate() {
   tplPick.value = '';
+  $('#tpl-note').textContent = TPL_DEFAULT;
   const f = formValues();
   save(KEY_PROFILE, { yourName: f.yourName, about: f.about });
   const e = buildEmail(f);
@@ -447,6 +455,7 @@ tplPick.addEventListener('change', () => {
   outSubject.value = t.subject;
   outBody.value = t.body;
   $('#why').replaceChildren();
+  $('#tpl-note').textContent = `Loaded "${t.title}". Replace everything in [brackets]. Typing in the form goes back to your answers.`;
   checkBrackets();
 });
 
@@ -695,10 +704,9 @@ function renderFollowups() {
   ];
   const root = $('#fu-list');
   if (!active.length) {
-    root.replaceChildren(h('p', { class: 'empty' }, contacts.length
-      ? 'No follow-ups are scheduled. Open a contact and set a "Next follow-up" date. '
-      : 'No contacts yet. Write your first email, then save the person here to get reminders. ',
-      contacts.length ? h('a', { href: '#/contacts' }, 'Go to contacts') : h('a', { href: '#/writer' }, 'Open the email writer')));
+    root.replaceChildren(contacts.length
+      ? emptyState('bell', 'No follow-ups scheduled', 'Open a contact and set a "Next follow-up" date. It will show up here when it is due.', h('a', { class: 'btn sm', href: '#/contacts' }, 'Go to contacts'))
+      : emptyState('bell', 'No reminders yet', 'Write your first email, save the person as a contact and set a follow-up date. Reminders appear here.', writeBtn('Open the email writer')));
     return;
   }
   root.replaceChildren(...groups.filter(g => g[1].length).map(([title, items]) =>
@@ -832,8 +840,9 @@ function renderDashboard() {
     ? next5.map(c => h('div', { class: 'upc' },
       h('div', { class: 'who' }, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name), h('div', { class: 'meta' }, [c.firm, c.role].filter(Boolean).join(', '))),
       h('span', { class: 'tag' + (c.nextFollowUp < t ? ' o' : '') }, rel(c.nextFollowUp))))
-    : [h('p', { class: 'empty' }, contacts.length ? 'Nothing scheduled. Open a contact and set a next follow-up date. ' : 'Reminders appear here once you save a contact with a follow-up date. ',
-      contacts.length ? h('a', { href: '#/contacts' }, 'Go to contacts') : h('a', { href: '#/writer' }, 'Open the email writer'))]));
+    : [contacts.length
+      ? emptyState('calendar', 'Nothing scheduled', 'Set a next follow-up date on a contact and it shows up here.', h('a', { class: 'btn sm', href: '#/contacts' }, 'Go to contacts'))
+      : emptyState('calendar', 'No reminders yet', 'Save a contact with a follow-up date to see it here.', writeBtn('Open the email writer'))]));
 
   // Activity chart: last 8 weeks, stacked by type of entry
   const mondayOf = iso => { const d = new Date(iso + 'T12:00:00'); return addDays(iso, -((d.getDay() + 6) % 7)); };
@@ -855,7 +864,7 @@ function renderDashboard() {
           totals[i] ? h('div', { class: 'stack' }, ...['o', 'c', 'r', 'e'].filter(k => m[k]).map(k => h('span', { class: 'seg ' + k, style: `height:${Math.max(3, Math.round(112 * m[k] / max))}px` }))) : null))),
       h('div', { class: 'xl' }, ...weeks.map((w, i) => h('span', {}, i === 7 ? 'This week' : fmtDate(w)))),
       h('div', { class: 'legend' }, ...Object.keys(NAMES).map(k => h('span', {}, h('i', { class: 'seg ' + k }), NAMES[k])))]
-    : [h('p', { class: 'empty' }, 'No logged activity in the last 8 weeks yet. Add interactions on a contact page and they show up here.')]));
+    : [emptyState('clock', 'No activity in the last 8 weeks', 'Log an email, call or meeting on a contact page and the chart fills in.', h('a', { class: 'btn sm', href: '#/contacts' }, 'Go to contacts'))]));
 
   // Recent activity
   const recent = all.sort((a, b) => b.date.localeCompare(a.date)).slice(0, 8);
@@ -863,7 +872,7 @@ function renderDashboard() {
     ? recent.map(e => h('div', { class: 'act' },
       h('div', { class: 'when' }, fmtDate(e.date)),
       h('div', {}, h('a', { href: '#/contact/' + encodeURIComponent(e.c.id) }, e.c.name), `: ${e.type}`, e.text ? h('span', { class: 'muted' }, ` (${e.text.length > 90 ? e.text.slice(0, 90) + '...' : e.text})`) : null)))
-    : [h('p', { class: 'empty' }, 'No activity yet. ', h('a', { href: '#/writer' }, 'Write your first email'), ', then log it on a contact page.')]));
+    : [emptyState('message-square', 'No activity yet', 'Write your first email, then log it on a contact page.', writeBtn('Write your first email'))]));
 }
 
 /* ---------- settings view ---------- */
@@ -873,6 +882,48 @@ function fillSettings() {
   sf.yourName.value = p.yourName || '';
   sf.about.value = p.about || '';
 }
+const themeDraws = [];
+function buildThemePicker(box) {
+  const T = window.ReachTheme;
+  if (!box || !T) return;
+  const custom = h('input', { type: 'color', 'aria-label': 'Custom colour' });
+  const note = h('p', { class: 'muted small' });
+  const buttons = T.presets.map(([name, hex]) => h('button', { class: 'swatch', type: 'button', style: `--c:${hex}`, onclick: () => { T.set(hex); themeDraws.forEach(f => f()); } }, h('i'), name));
+  function draw() {
+    const cur = T.get().toLowerCase();
+    buttons.forEach((b, i) => b.setAttribute('aria-pressed', String(T.presets[i][1].toLowerCase() === cur)));
+    custom.value = cur;
+    note.textContent = T.fix(cur).toLowerCase() !== cur ? 'This colour was darkened a little so white text on buttons stays readable.' : '';
+  }
+  custom.addEventListener('input', () => { T.set(custom.value); themeDraws.forEach(f => f()); });
+  box.replaceChildren(h('div', { class: 'swatches' }, ...buttons), h('label', { class: 'customcolor' }, 'Custom colour', custom), note,
+    h('div', { class: 'actions' }, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { T.set(T.presets[0][1]); themeDraws.forEach(f => f()); } }, 'Reset to Midnight Blue')));
+  themeDraws.push(draw);
+  draw();
+}
+buildThemePicker($('#theme-picker'));
+buildThemePicker($('#theme-pop-body'));
+// The Theme colour buttons (sidebar and home top bar) open one shared popover.
+(() => {
+  const pop = $('#theme-pop'), btns = [$('#theme-btn'), $('#theme-btn-top')];
+  const close = () => { pop.hidden = true; btns.forEach(b => b.setAttribute('aria-expanded', 'false')); };
+  btns.forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    if (!pop.hidden && b.getAttribute('aria-expanded') === 'true') { close(); return; }
+    btns.forEach(x => x.setAttribute('aria-expanded', String(x === b)));
+    pop.hidden = false;
+    const r = b.getBoundingClientRect(), w = pop.offsetWidth, ph = pop.offsetHeight;
+    const side = !!b.closest('.side');
+    let left = side ? r.right + 8 : r.right - w, top = side ? r.bottom - ph : r.bottom + 8;
+    left = Math.max(12, Math.min(left, window.innerWidth - w - 12));
+    top = Math.max(12, Math.min(top, window.innerHeight - ph - 12));
+    pop.style.left = left + 'px'; pop.style.top = top + 'px';
+    pop.focus();
+  }));
+  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { const b = btns.find(x => x.getAttribute('aria-expanded') === 'true'); close(); if (b) b.focus(); } });
+  window.addEventListener('hashchange', close);
+})();
 sf.addEventListener('submit', e => {
   e.preventDefault();
   save(KEY_PROFILE, { ...load(KEY_PROFILE, {}), yourName: sf.yourName.value.trim(), about: sf.about.value.trim() });

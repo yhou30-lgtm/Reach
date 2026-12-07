@@ -7,7 +7,9 @@
 <meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Without an account your data stays on your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=22">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="theme.js?v=25"></script>
+<link rel="stylesheet" href="style.css?v=25">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -28,16 +30,19 @@
     </div>
   </nav>
   <div class="side-bottom">
+    <button class="sidelink" id="theme-btn" type="button" aria-haspopup="dialog" aria-expanded="false"><i data-icon="palette"></i><span>Theme colour</span></button>
     <a href="#/settings" data-nav="settings"><i data-icon="settings"></i><span>Settings</span></a>
     <a href="#/account" data-nav="account" id="auth-link" hidden><i data-icon="user-round"></i><span id="auth-label">Sign in</span></a>
   </div>
 </aside>
 <div class="scrim" id="scrim"></div>
+<div class="themepop" id="theme-pop" tabindex="-1" role="dialog" aria-label="Theme colour" hidden><h2>Theme colour</h2><div id="theme-pop-body"></div></div>
 <div class="content">
 <header class="mtop">
   <button class="iconbtn" id="menu-btn" type="button" aria-label="Open menu" aria-controls="side" aria-expanded="false"><i data-icon="menu"></i></button>
   <a class="brand" href="#/"><span class="mark">R</span><span>Reach</span></a>
   <div class="land-links">
+    <button class="iconbtn themetop" id="theme-btn-top" type="button" aria-label="Theme colour" aria-haspopup="dialog" aria-expanded="false"><i data-icon="palette"></i></button>
     <a class="auth-alt" href="#/account" hidden>Sign in</a>
     <a class="btn sm" href="#/dashboard">Open app</a>
   </div>
@@ -101,9 +106,10 @@
 <section data-view="writer" hidden>
   <div class="pagehead"><h1 class="pagetitle">Email writer</h1>
   <p class="lede small">Answer the questions and the draft updates as you type, or start from a template. Anything in [brackets] still needs your input.</p></div>
-  <label class="tplpick">Start from
-    <select id="tpl-pick"></select>
-  </label>
+  <div class="tplpick">
+    <i data-icon="file-text"></i>
+    <div><label for="tpl-pick">Start from a template</label><select id="tpl-pick"></select><p class="note" id="tpl-note"></p></div>
+  </div>
   <div class="split">
     <form id="writer-form" autocomplete="off">
       <fieldset>
@@ -120,13 +126,13 @@
           <label>Role<input name="toRole" placeholder="Associate"></label>
         </div>
       </fieldset>
-      <fieldset>
-        <legend>Make it specific (optional)</legend>
+      <details class="opt">
+        <summary>Make it specific (optional)</summary>
         <label>Something of theirs you noticed<input name="theirWork" placeholder="your talk on valuation"></label>
         <label>Their background<input name="theirBackground" placeholder="worked in equity research before banking"></label>
         <label>An interest you share<input name="sharedInterest" placeholder="the stock market"></label>
         <label>A school or group you share<input name="sharedGroup" placeholder="Claremont McKenna College"></label>
-      </fieldset>
+      </details>
       <fieldset>
         <legend>Why you are writing</legend>
         <label>How you are connected
@@ -265,6 +271,11 @@
     </form>
   </div>
   <div class="panel narrow">
+    <div class="panelhead"><h2>Theme colour</h2></div>
+    <p class="muted small">Changes buttons, links, highlights and charts. It is saved in this browser only.</p>
+    <div id="theme-picker"></div>
+  </div>
+  <div class="panel narrow">
     <div class="panelhead"><h2>Your data</h2></div>
     <p class="muted small" id="settings-note"></p>
     <div class="actions">
@@ -350,12 +361,12 @@
 </div>
 </div>
 
-<script src="config.js?v=22"></script>
-<script src="vendor/supabase.js?v=22"></script>
-<script src="icons.js?v=22"></script>
-<script src="templates.js?v=22"></script>
-<script src="app.js?v=22"></script>
-<script src="recruit.js?v=22"></script>
-<script src="gmail.js?v=22"></script>
+<script src="config.js?v=25"></script>
+<script src="vendor/supabase.js?v=25"></script>
+<script src="icons.js?v=25"></script>
+<script src="templates.js?v=25"></script>
+<script src="app.js?v=25"></script>
+<script src="recruit.js?v=25"></script>
+<script src="gmail.js?v=25"></script>
 </body>
 </html>
