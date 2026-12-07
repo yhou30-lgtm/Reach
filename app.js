@@ -552,7 +552,7 @@ function renderContacts() {
       h('td', {}, statusTag(c)),
       h('td', {}, fmtDate(c.lastContact)),
       h('td', {}, followCell(c)),
-      h('td', { class: 'notes' }, c.notes || ''),
+      h('td', { class: 'notes', title: c.notes || null }, c.notes || ''),
       h('td', {}, h('div', { class: 'rowbtns' },
         h('a', { class: 'btn ghost sm', href: '#/contact/' + encodeURIComponent(c.id) }, 'Open'),
         h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openContactDialog(c) }, 'Edit'),

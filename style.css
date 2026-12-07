@@ -498,3 +498,27 @@ td.notes{min-width:150px;max-width:220px}
 .themepop:focus{outline:0}
 
 body.landing .iconbtn.themetop{display:inline-flex;align-items:center}
+
+/* contacts table: narrower notes and tighter cells so it fits without sideways scrolling */
+#c-table th,#c-table td{padding:10px 8px}
+#c-table th:first-child,#c-table td:first-child{padding-left:14px}
+#c-table th:last-child,#c-table td:last-child{padding-right:12px}
+#c-table td:nth-child(1),#c-table td:nth-child(2){white-space:normal}
+#c-table td.notes{min-width:0;width:140px;max-width:140px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#c-table td:nth-child(2){overflow-wrap:anywhere}
+#c-table .rowbtns{gap:4px}
+#c-table .rowbtns .btn.sm{padding:4px 8px}
+@media (max-width:1250px){
+  #c-table td.notes{width:90px;max-width:90px}
+  #c-table td:nth-child(5){white-space:normal}
+  #c-table td:nth-child(3),#c-table td:nth-child(4){padding-left:4px;padding-right:4px}
+}
+@media (max-width:1050px){
+  #c-table .rowbtns{flex-wrap:wrap;max-width:112px}
+  #c-table td.notes{width:64px;max-width:64px}
+}
+@media (max-width:960px){
+  #c-table th,#c-table td{padding-left:4px;padding-right:4px}
+  #c-table th:first-child,#c-table td:first-child{padding-left:10px}
+  #c-table th:last-child,#c-table td:last-child{padding-right:8px}
+}
