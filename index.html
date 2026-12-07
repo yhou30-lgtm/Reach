@@ -7,7 +7,7 @@
 <meta name="description" content="Write cold emails, log every conversation and never miss a follow-up. Without an account your data stays on your device.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -17,7 +17,6 @@
   <nav aria-label="Main">
     <a href="#/dashboard" data-nav="dashboard"><i data-icon="layout-dashboard"></i><span>Dashboard</span></a>
     <a href="#/writer" data-nav="writer"><i data-icon="pen-line"></i><span>Email writer</span></a>
-    <a href="#/templates" data-nav="templates"><i data-icon="file-text"></i><span>Templates</span></a>
     <a href="#/contacts" data-nav="contacts"><i data-icon="users"></i><span>Contacts</span></a>
     <a href="#/followups" data-nav="followups"><i data-icon="bell"></i><span>Follow-ups</span><span id="due-count" class="count" hidden></span></a>
     <a href="#/recruit" data-nav="recruit"><i data-icon="briefcase"></i><span>Recruit</span></a>
@@ -58,9 +57,8 @@
     <div class="app" id="demo" aria-label="Animated example of the app, using made-up names">
       <div class="apptabs" role="tablist">
         <button class="on" type="button" role="tab" data-demo="0">Email writer</button>
-        <button type="button" role="tab" data-demo="1">Templates</button>
-        <button type="button" role="tab" data-demo="2">Contacts</button>
-        <button type="button" role="tab" data-demo="3">Follow-ups</button>
+        <button type="button" role="tab" data-demo="1">Contacts</button>
+        <button type="button" role="tab" data-demo="2">Follow-ups</button>
       </div>
       <div class="in">
         <div class="pane on" data-pane="0">
@@ -69,16 +67,13 @@
           <div class="out" id="demo-out">Dear Jane Doe, My name is Sam Lee, and I am a first-year student studying economics. I saw that you also attended my college, and that you now work at Example Capital. Would you have about 20 minutes in the next few weeks for a short call?</div>
         </div>
         <div class="pane" data-pane="1">
-          <div class="dlist" id="demo-tpl"></div>
-        </div>
-        <div class="pane" data-pane="2">
           <div class="dlist" id="demo-contacts">
             <div class="drow"><span class="ava">JD</span><div><b>Jane Doe</b><small>Example Capital, Associate</small></div><span class="tag">Emailed</span></div>
             <div class="drow"><span class="ava">MC</span><div><b>Michael Chen</b><small>Sample Bank, Analyst</small></div><span class="tag s-talked">Talked</span></div>
             <div class="drow"><span class="ava">PR</span><div><b>Priya Rao</b><small>Sample Partners, VP</small></div><span class="tag s-replied">Replied</span></div>
           </div>
         </div>
-        <div class="pane" data-pane="3">
+        <div class="pane" data-pane="2">
           <div class="dlist" id="demo-fu">
             <div class="drow fu-d p-high"><div><b>Michael Chen</b><small>Sample Bank</small></div><span class="pri high">High priority</span><span class="dstate">3 days overdue</span></div>
             <div class="drow fu-d p-med"><div><b>Jane Doe</b><small>Example Capital</small></div><span class="pri med">Medium priority</span><span class="dstate">Due tomorrow</span></div>
@@ -105,7 +100,10 @@
 <!-- WRITER -->
 <section data-view="writer" hidden>
   <div class="pagehead"><h1 class="pagetitle">Email writer</h1>
-  <p class="lede small">Answer the questions. The draft updates as you type. Anything in [brackets] still needs your input.</p></div>
+  <p class="lede small">Answer the questions and the draft updates as you type, or start from a template. Anything in [brackets] still needs your input.</p></div>
+  <label class="tplpick">Start from
+    <select id="tpl-pick"></select>
+  </label>
   <div class="split">
     <form id="writer-form" autocomplete="off">
       <fieldset>
@@ -181,13 +179,6 @@
       <p class="muted small">Check names and facts before sending. The draft only uses what you typed.</p>
     </div>
   </div>
-</section>
-
-<!-- TEMPLATES -->
-<section data-view="templates" hidden>
-  <div class="pagehead"><h1 class="pagetitle">Templates</h1><p class="lede small">Starting points for common situations. Replace everything in [brackets], then make it sound like you.</p></div>
-  <div id="tpl-filters" class="chips"></div>
-  <div id="tpl-list"></div>
 </section>
 
 <!-- CONTACTS -->
@@ -359,12 +350,12 @@
 </div>
 </div>
 
-<script src="config.js?v=21"></script>
-<script src="vendor/supabase.js?v=21"></script>
-<script src="icons.js?v=21"></script>
-<script src="templates.js?v=21"></script>
-<script src="app.js?v=21"></script>
-<script src="recruit.js?v=21"></script>
-<script src="gmail.js?v=21"></script>
+<script src="config.js?v=22"></script>
+<script src="vendor/supabase.js?v=22"></script>
+<script src="icons.js?v=22"></script>
+<script src="templates.js?v=22"></script>
+<script src="app.js?v=22"></script>
+<script src="recruit.js?v=22"></script>
+<script src="gmail.js?v=22"></script>
 </body>
 </html>

@@ -310,12 +310,13 @@ function renderWhy(f) {
 }
 
 /* ---------- routing ---------- */
-const VIEWS = ['home', 'dashboard', 'writer', 'templates', 'contacts', 'profile', 'followups', 'account', 'settings', 'privacy', 'recruit'];
+const VIEWS = ['home', 'dashboard', 'writer', 'contacts', 'profile', 'followups', 'account', 'settings', 'privacy', 'recruit'];
 function where() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   let name = parts[0] || 'home';
   let arg = null;
   if (name === 'contact') { name = 'profile'; arg = decodeURIComponent(parts[1] || ''); }
+  if (name === 'templates') { name = 'writer'; history.replaceState(null, '', '#/writer'); }
   if (name === 'recruit') arg = parts.slice(1).join('/');
   if (!VIEWS.includes(name)) name = 'home';
   return { name, arg };
@@ -358,6 +359,7 @@ const refreshAll = render;
 const wf = $('#writer-form');
 const outSubject = $('#out-subject');
 const outBody = $('#out-body');
+const tplPick = $('#tpl-pick');
 const profile = load(KEY_PROFILE, {});
 const CONN_HINTS = {
   alumni: ['What you share', 'also attended my school, or graduated from X in 2019'],
@@ -377,6 +379,7 @@ function updateConnLabel() {
   wf.connDetail.placeholder = example;
 }
 function generate() {
+  tplPick.value = '';
   const f = formValues();
   save(KEY_PROFILE, { yourName: f.yourName, about: f.about });
   const e = buildEmail(f);
@@ -430,22 +433,22 @@ $('#save-contact').addEventListener('click', () => {
 updateConnLabel();
 generate();
 
-/* ---------- templates view ---------- */
-let tplFilter = 'All';
+/* ---------- template picker (in the writer) ---------- */
 function renderTemplates() {
-  const sits = ['All', ...new Set(window.TEMPLATES.map(t => t.situation))];
-  $('#tpl-filters').replaceChildren(...sits.map(s =>
-    h('button', { class: 'chip' + (s === tplFilter ? ' on' : ''), type: 'button', onclick: () => { tplFilter = s; renderTemplates(); } }, s)));
-  $('#tpl-list').replaceChildren(...window.TEMPLATES.filter(t => tplFilter === 'All' || t.situation === tplFilter).map(t => {
-    const text = `Subject: ${t.subject}\n\n${t.body}`;
-    return h('div', { class: 'tpl' },
-      h('div', { class: 'sit' }, t.situation),
-      h('h3', {}, t.title),
-      h('pre', {}, text),
-      h('div', { class: 'actions' },
-        h('button', { class: 'btn sm', type: 'button', onclick: e => copyText(text, e.currentTarget) }, 'Copy')));
-  }));
+  const sits = [...new Set(window.TEMPLATES.map(t => t.situation))];
+  tplPick.replaceChildren(
+    h('option', { value: '' }, 'My answers (the form below)'),
+    ...sits.map(s => h('optgroup', { label: s },
+      ...window.TEMPLATES.filter(t => t.situation === s).map(t => h('option', { value: t.id }, t.title)))));
 }
+tplPick.addEventListener('change', () => {
+  const t = window.TEMPLATES.find(x => x.id === tplPick.value);
+  if (!t) { generate(); return; }
+  outSubject.value = t.subject;
+  outBody.value = t.body;
+  $('#why').replaceChildren();
+  checkBrackets();
+});
 
 /* ---------- contact dialog ---------- */
 const dlg = $('#contact-dialog');
@@ -820,7 +823,7 @@ function renderDashboard() {
       h('div', {}, h('b', {}, h('span', { class: 'n2' }, '2'), 'Save the person'), h('p', {}, 'Use "Save as contact" under the draft, or add someone you know.'),
         h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openContactDialog({ firstContact: today() }) }, 'Add contact')),
       h('div', {}, h('b', {}, h('span', { class: 'n2' }, '3'), 'Follow up'), h('p', {}, 'Set a next follow-up date and it shows up on this page.'),
-        h('a', { class: 'btn ghost sm', href: '#/templates' }, 'Browse templates'))))]));
+        h('a', { class: 'btn ghost sm', href: '#/followups' }, 'Open follow-ups'))))]));
 
   // Upcoming follow-ups
   const rel = iso => iso < t ? 'Overdue' : iso === t ? 'Today' : iso === addDays(t, 1) ? 'Tomorrow' : fmtDate(iso);
@@ -1065,7 +1068,7 @@ const revealer = 'IntersectionObserver' in window
   : null;
 $$('.reveal').forEach(el => (revealer ? revealer.observe(el) : el.classList.add('in')));
 
-// Home page demo: cycles through the four tabs (writer, templates, contacts, follow-ups), forever.
+// Home page demo: cycles through the three tabs (writer, contacts, follow-ups), forever.
 // With reduced motion it shows the tabs statically and does not cycle.
 function homeDemo() {
   const root = $('#demo');
@@ -1073,9 +1076,6 @@ function homeDemo() {
   const tabs = $$('[data-demo]', root), panes = $$('[data-pane]', root);
   const typed = $('#demo-out');
   const fullText = typed.textContent;
-  const tpl = $('#demo-tpl');
-  (window.TEMPLATES || []).slice(0, 3).forEach(t => tpl.append(
-    h('div', { class: 'drow' }, h('div', {}, h('b', {}, t.title), h('small', {}, t.situation)), h('span', { class: 'dstate dcopy' }, 'Copy'))));
 
   let timers = [], current = 0, running = false;
   const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
@@ -1084,7 +1084,6 @@ function homeDemo() {
   const reset = () => {
     typed.textContent = fullText;
     $$('.drow', root).forEach(r => r.classList.remove('show', 'hl', 'done'));
-    $$('.dcopy', root).forEach(c => { c.textContent = 'Copy'; });
     const first = $('#demo-contacts .tag', root);
     first.textContent = 'Emailed'; first.className = 'tag';
     $('#demo-fu .dstate', root).textContent = '3 days overdue';
@@ -1093,9 +1092,8 @@ function homeDemo() {
   const finalState = i => {
     reset();
     $$('.drow', root).forEach(r => r.classList.add('show'));
-    if (i === 1) { $$('#demo-tpl .drow', root)[1].classList.add('hl'); $$('#demo-tpl .dcopy', root)[1].textContent = 'Copied'; }
-    if (i === 2) { const t = $('#demo-contacts .tag', root); t.textContent = 'Replied'; t.className = 'tag s-replied'; }
-    if (i === 3) { $('#demo-fu .drow', root).classList.add('done'); $('#demo-fu .dstate', root).textContent = 'Done'; }
+    if (i === 1) { const t = $('#demo-contacts .tag', root); t.textContent = 'Replied'; t.className = 'tag s-replied'; }
+    if (i === 2) { $('#demo-fu .drow', root).classList.add('done'); $('#demo-fu .dstate', root).textContent = 'Done'; }
   };
 
   const animate = i => {
@@ -1115,11 +1113,6 @@ function homeDemo() {
       return;
     }
     if (i === 1) {
-      rowsIn('#demo-tpl');
-      later(() => { $$('#demo-tpl .drow', root)[1].classList.add('hl'); }, 1200);
-      later(() => { $$('#demo-tpl .dcopy', root)[1].textContent = 'Copied'; }, 1900);
-      later(next, 4400);
-    } else if (i === 2) {
       rowsIn('#demo-contacts');
       later(() => { const t = $('#demo-contacts .tag', root); t.textContent = 'Replied'; t.className = 'tag s-replied pulse'; }, 1800);
       later(next, 4400);
