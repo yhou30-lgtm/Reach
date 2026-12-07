@@ -505,28 +505,6 @@ function safeUrl(u) {
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; }
 }
 const statusTag = c => h('span', { class: 'tag' + (c.status === 'Inactive' ? ' g' : '') + ' s-' + String(c.status || 'Emailed').toLowerCase() }, c.status || 'Emailed');
-/* LinkedIn photos. LinkedIn offers no public way to get a photo, so the profile handle is sent to unavatar.io,
-   which looks it up. It works for public profiles only. If nothing comes back the initials stay. Can be switched off in Settings. */
-const KEY_PHOTOS = 'reach.v1.photos';
-const photosOn = () => load(KEY_PHOTOS, 'on') !== 'off';
-function liHandle(url) {
-  try {
-    const u = new URL(String(url || '').trim());
-    if (!/^(?:[\w-]+\.)?linkedin\.com$/i.test(u.hostname)) return '';
-    const m = u.pathname.match(/^\/in\/([^/]+)/i);
-    return m ? decodeURIComponent(m[1]) : '';
-  } catch (e) { return ''; }
-}
-function avatar(c, extra) {
-  const el = h('span', { class: 'ava' + (extra ? ' ' + extra : '') }, initials(c.name));
-  const handle = photosOn() ? liHandle(c.linkedin) : '';
-  if (handle) {
-    const img = h('img', { alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', src: 'https://unavatar.io/linkedin/' + encodeURIComponent(handle) + '?fallback=false' });
-    img.addEventListener('error', () => img.remove());
-    el.append(img);
-  }
-  return el;
-}
 const initials = name => (String(name || '').trim().split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('') || '?').toUpperCase();
 function followCell(c) {
   if (!c.nextFollowUp) return h('span', { class: 'muted' }, 'None');
@@ -566,22 +544,24 @@ function renderContacts() {
   const tb = $('#c-table tbody');
   tb.replaceChildren(...list.map(c => {
     const reach = contactLinks(c);
-    return h('tr', c.notes ? { title: c.notes } : {},
-      h('td', {}, h('div', { class: 'cname' }, avatar(c),
+    return h('tr', {},
+      h('td', {}, h('div', { class: 'cname' }, h('span', { class: 'ava' }, initials(c.name)),
         h('div', {}, h('div', {}, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name)), h('div', { class: 'sub' }, c.industry || '')))),
       h('td', {}, h('div', {}, c.firm || ''), h('div', { class: 'sub' }, c.role || ''),
         reach.length ? h('div', { class: 'sub' }, joinBar(reach)) : null),
       h('td', {}, statusTag(c)),
       h('td', {}, fmtDate(c.lastContact)),
       h('td', {}, followCell(c)),
+      h('td', { class: 'notes' }, c.notes || ''),
       h('td', {}, h('div', { class: 'rowbtns' },
-        h('button', { class: 'btn ghost sm', type: 'button', title: 'Edit', 'aria-label': 'Edit ' + c.name, onclick: () => openContactDialog(c) }, icon('pencil')),
-        h('button', { class: 'btn ghost sm dangertext', type: 'button', title: 'Delete', 'aria-label': 'Delete ' + c.name, onclick: () => {
+        h('a', { class: 'btn ghost sm', href: '#/contact/' + encodeURIComponent(c.id) }, 'Open'),
+        h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openContactDialog(c) }, 'Edit'),
+        h('button', { class: 'btn ghost sm dangertext', type: 'button', onclick: () => {
           if (confirm(`Delete ${c.name}?`)) { contacts = contacts.filter(x => x.id !== c.id); saveContacts(); refreshAll(); }
-        } }, icon('trash-2')))));
+        } }, 'Delete'))));
   }));
   if (contacts.length && !list.length) {
-    tb.append(h('tr', {}, h('td', { colspan: 6, class: 'muted' }, 'No contacts match.')));
+    tb.append(h('tr', {}, h('td', { colspan: 7, class: 'muted' }, 'No contacts match.')));
   }
 }
 
@@ -797,7 +777,7 @@ function renderProfile(id) {
     : h('p', { class: 'muted' }, 'Nothing logged yet. Add the first interaction below.');
 
   root.replaceChildren(...[
-    h('div', { class: 'phead' }, avatar(c, 'lg'),
+    h('div', { class: 'phead' }, h('span', { class: 'ava lg' }, initials(c.name)),
       h('div', {}, h('h1', { class: 'pname' }, c.name),
         h('div', { class: 'psub' }, [c.role, c.firm].filter(Boolean).join(' at ') + (c.industry ? ` (${c.industry})` : '')))),
     h('div', { class: 'pmeta' }, statusTag(c),
@@ -921,9 +901,6 @@ function buildThemePicker(box) {
   themeDraws.push(draw);
   draw();
 }
-const photoBox = $('#photos-on');
-photoBox.checked = photosOn();
-photoBox.addEventListener('change', () => { save(KEY_PHOTOS, photoBox.checked ? 'on' : 'off'); render(); });
 buildThemePicker($('#theme-picker'));
 buildThemePicker($('#theme-pop-body'));
 // The Theme colour buttons (sidebar and home top bar) open one shared popover.
