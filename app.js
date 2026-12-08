@@ -465,18 +465,29 @@ generate();
 /* ---------- template picker (in the writer) ---------- */
 function renderTemplates() {
   const sits = [...new Set(window.TEMPLATES.map(t => t.situation))];
+  const mine = window.MyTemplates ? window.MyTemplates.list() : [];
   tplPick.replaceChildren(
     h('option', { value: '' }, 'My answers (the form below)'),
+    ...(mine.length ? [h('optgroup', { label: 'My templates' }, ...mine.map(t => h('option', { value: 'my:' + t.id }, t.name)))] : []),
     ...sits.map(s => h('optgroup', { label: s },
       ...window.TEMPLATES.filter(t => t.situation === s).map(t => h('option', { value: t.id }, t.title)))));
 }
+// Fills [Name], [Your name] and [firm] in one of My templates from the writer form. Other brackets stay.
+function fillMine(text, f) {
+  const vals = { 'name': f.toName, 'your name': f.yourName, 'firm': f.toFirm };
+  return String(text || '').replace(/\[(name|your name|firm)\]/gi, (m, k) => String(vals[k.toLowerCase()] || '').trim() || m);
+}
 tplPick.addEventListener('change', () => {
-  const t = window.TEMPLATES.find(x => x.id === tplPick.value);
+  const mine = tplPick.value.startsWith('my:') && window.MyTemplates ? window.MyTemplates.list().find(x => 'my:' + x.id === tplPick.value) : null;
+  const t = mine ? { ...mine, title: mine.name } : window.TEMPLATES.find(x => x.id === tplPick.value);
   if (!t) { generate(); return; }
-  outSubject.value = t.subject;
-  outBody.value = t.body;
+  const f = formValues();
+  outSubject.value = mine ? fillMine(t.subject, f) : t.subject;
+  outBody.value = mine ? fillMine(t.body, f) : t.body;
   $('#why').replaceChildren();
-  $('#tpl-note').textContent = `Loaded "${t.title}". Replace everything in [brackets]. Typing in the form goes back to your answers.`;
+  $('#tpl-note').textContent = mine
+    ? `Loaded "${t.title}" from My templates. [Name], [Your name] and [firm] are filled from the form where you typed them. Replace everything else in [brackets]. Typing in the form goes back to your answers.`
+    : `Loaded "${t.title}". Replace everything in [brackets]. Typing in the form goes back to your answers.`;
   checkBrackets();
 });
 
@@ -1026,6 +1037,7 @@ async function applySession(session) {
   if (user) await loadCloud();
   else { contacts = loadGuest(); synced = new Map(); setSyncError(''); }
   if (window.Recruit) await window.Recruit.onUserChange();
+  if (window.MyTemplates) await window.MyTemplates.onUserChange();
   return true;
 }
 if (sb) {
@@ -1258,7 +1270,7 @@ function homeDemo() {
 
 // Shared helpers for recruit.js. It reads contacts through these and never keeps its own copy of them.
 window.ReachCore = { h, $, $$, icon, toast, today, addDays, fmtDate, isIso, isUuid, uid, load, save, csvCell, safeUrl, initials, statusTag, followCell, hist,
-  getContacts: () => contacts, getUser: () => user, getSb: () => sb, setSyncError, rerender: () => render() };
+  getContacts: () => contacts, getUser: () => user, getSb: () => sb, setSyncError, rerender: () => render(), refreshTemplates: () => renderTemplates() };
 
 renderTemplates();
 render();

@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="theme.js?v=36"></script>
-<link rel="stylesheet" href="style.css?v=42">
+<link rel="stylesheet" href="style.css?v=43">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -109,7 +109,8 @@
   <p class="lede small">Answer the questions and the draft updates as you type, or start from a template. Anything in [brackets] still needs your input.</p></div>
   <div class="tplpick">
     <i data-icon="file-text"></i>
-    <div><label for="tpl-pick">Start from a template</label><select id="tpl-pick"></select><p class="note" id="tpl-note"></p></div>
+    <div><label for="tpl-pick">Start from a template</label><select id="tpl-pick"></select><p class="note" id="tpl-note"></p>
+      <button class="btn ghost sm" id="tpl-import" type="button"><i data-icon="upload"></i>Import or manage my templates</button></div>
   </div>
   <div class="split">
     <form id="writer-form" autocomplete="off">
@@ -389,8 +390,9 @@
 <script src="vendor/supabase.js?v=36"></script>
 <script src="icons.js?v=36"></script>
 <script src="templates.js?v=36"></script>
-<script src="app.js?v=42"></script>
+<script src="app.js?v=43"></script>
 <script src="recruit.js?v=40"></script>
+<script src="mytemplates.js?v=43"></script>
 <script src="gmail.js?v=36"></script>
 </body>
 </html>
