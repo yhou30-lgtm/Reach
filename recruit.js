@@ -135,6 +135,7 @@ function persist() {
 function changed(rerender = true) { persist(); if (rerender) renderCurrent(); }
 
 /* ---------- application logic ---------- */
+const askInterview = (a, stageId) => { if (stageOf(stageId).type === 'interview') openInterviewDialog(a, null, { date: '', round: stageOf(stageId).name }); };
 function addTimeline(a, entry) { a.timeline.push({ id: uid(), createdAt: new Date().toISOString(), ...entry }); }
 function setStatus(a, stageId, note) {
   if (a.status === stageId) return false;
@@ -267,6 +268,7 @@ function openAppDialog(existing, defaults = {}) {
     if (!existing && location.hash.startsWith('#/recruit/applications')) renderCurrent();
     else if (!existing) location.hash = '#/recruit/application/' + encodeURIComponent(target.id);
     else renderCurrent();
+    if (!existing || status !== old) askInterview(target, status);
   });
   appDlg.replaceChildren(form);
   appDlg.showModal();
@@ -464,7 +466,7 @@ function renderBody() { if (bodyEl) bodyEl.replaceChildren(view === 'board' ? re
 function card(a) {
   const na = nextAction(a);
   const s = stageOf(a.status);
-  const moveSel = h('select', { class: 'movesel', 'aria-label': `Move ${a.company} to stage`, onchange: e => { const to = e.target.value; if (setStatus(a, to)) { changed(); toast('Moved to ' + stageOf(to).name); } } }, settings.stages.map(x => h('option', { value: x.id, selected: x.id === a.status ? 'selected' : null }, x.name)));
+  const moveSel = h('select', { class: 'movesel', 'aria-label': `Move ${a.company} to stage`, onchange: e => { const to = e.target.value; if (setStatus(a, to)) { changed(); toast('Moved to ' + stageOf(to).name); askInterview(a, to); } } }, settings.stages.map(x => h('option', { value: x.id, selected: x.id === a.status ? 'selected' : null }, x.name)));
   const el = h('div', { class: 'kcard', draggable: 'true', 'data-id': a.id },
     h('a', { class: 'kc', href: '#/recruit/application/' + encodeURIComponent(a.id) }, a.company),
     h('div', { class: 'kp' }, a.position + (a.division ? ' | ' + a.division : '')),
@@ -550,7 +552,7 @@ function renderDetail(id) {
   const a = appById(id);
   if (!a) return h('div', { class: 'view-rc' }, emptyBox('Application not found', 'It may have been deleted.', h('a', { class: 'btn', href: '#/recruit/applications' }, 'Back to applications')));
   const root = h('div', { class: 'view-rc' });
-  const stageSel = h('select', { 'aria-label': 'Status', class: 'stagesel', onchange: e => { if (setStatus(a, e.target.value)) { changed(); toast('Status changed'); } } }, settings.stages.map(s => h('option', { value: s.id, selected: s.id === a.status ? 'selected' : null }, s.name)));
+  const stageSel = h('select', { 'aria-label': 'Status', class: 'stagesel', onchange: e => { if (setStatus(a, e.target.value)) { changed(); toast('Status changed'); askInterview(a, e.target.value); } } }, settings.stages.map(s => h('option', { value: s.id, selected: s.id === a.status ? 'selected' : null }, s.name)));
   root.append(h('a', { class: 'more back', href: '#/recruit/applications' }, '← Applications'));
   root.append(h('div', { class: 'pagehead headrow' },
     h('div', {}, h('h1', { class: 'pagetitle' }, a.company), h('p', { class: 'lede small' }, [a.position, a.division, a.location].filter(Boolean).join(' | ')),
@@ -715,8 +717,8 @@ const thanksName = v => (THANKS.find(x => x[0] === v) || THANKS[0])[1];
 const ivDlg = h('dialog', { id: 'iv-dialog' });
 document.body.append(ivDlg);
 
-function openInterviewDialog(app, existing) {
-  const iv = existing || { date: today(), thankYou: 'todo', questions: [] };
+function openInterviewDialog(app, existing, preset) {
+  const iv = existing || { date: today(), thankYou: 'todo', questions: [], ...preset };
   const qs = (Array.isArray(iv.questions) ? iv.questions : []).map(q => ({ q: q.q || '', a: q.a || '' }));
   if (!qs.length) qs.push({ q: '', a: '' });
   const contacts = C.getContacts().slice().sort((x, y) => (x.name || '').localeCompare(y.name || ''));
