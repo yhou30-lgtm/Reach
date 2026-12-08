@@ -517,7 +517,7 @@ function followCell(c) {
 function contactLinks(c) {
   const li = safeUrl(c.linkedin);
   return [
-    c.email && h('a', { href: 'mailto:' + c.email }, c.email),
+    c.email && h('a', { href: 'https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(c.email), target: '_blank', rel: 'noopener noreferrer' }, c.email),
     c.phone && h('span', {}, c.phone),
     li && h('a', { href: li, target: '_blank', rel: 'noopener noreferrer' }, 'LinkedIn')
   ].filter(Boolean);
