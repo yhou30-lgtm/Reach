@@ -396,6 +396,7 @@ function generate() {
   renderWhy(f);
   checkBrackets();
   $('#shorter').textContent = wf.len.value === 'short' ? 'Make it longer' : 'Make it shorter';
+  $('#chatty').textContent = wf.tone.value === 'conversational' ? 'More professional' : 'More conversational';
 }
 function syncWriterProfile() {
   const p = load(KEY_PROFILE, {});
@@ -424,7 +425,7 @@ $$('[data-variant]').forEach(b => b.addEventListener('click', () => {
   generate();
 }));
 $('#shorter').addEventListener('click', () => { wf.len.value = wf.len.value === 'short' ? 'standard' : 'short'; generate(); });
-$('#chatty').addEventListener('click', () => { wf.tone.value = 'conversational'; generate(); });
+$('#chatty').addEventListener('click', () => { wf.tone.value = wf.tone.value === 'conversational' ? 'professional' : 'conversational'; generate(); });
 $('#copy-email').addEventListener('click', e => copyText(`Subject: ${outSubject.value}\n\n${outBody.value}`, e.currentTarget));
 $('#gmail-draft').addEventListener('click', e => {
   const f = formValues();
