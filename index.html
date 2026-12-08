@@ -9,7 +9,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <script src="theme.js?v=36"></script>
-<link rel="stylesheet" href="style.css?v=36">
+<link rel="stylesheet" href="style.css?v=42">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -207,6 +207,13 @@
       <option value="recent">Sort: last talked</option>
     </select>
   </div>
+  <div class="chips" id="c-views" role="group" aria-label="Saved views"></div>
+  <div class="filters filters2">
+    <select id="c-tag" aria-label="Filter by tag"><option value="">All tags</option></select>
+    <select id="c-industry" aria-label="Filter by industry"><option value="">All industries</option></select>
+    <select id="c-firm" aria-label="Filter by firm"><option value="">All firms</option></select>
+    <select id="c-priority" aria-label="Filter by priority"><option value="">All priorities</option><option value="high">High priority only</option></select>
+  </div>
   <div class="scroll card"><table id="c-table">
     <thead><tr><th>Name</th><th>Firm and role</th><th>Status</th><th>Last talked</th><th>Next follow-up</th><th>Notes</th><th></th></tr></thead>
     <tbody></tbody>
@@ -361,6 +368,11 @@
       <label>Last talked<input name="lastContact" type="date"></label>
       <label>Next follow-up<input name="nextFollowUp" type="date"></label>
     </div>
+    <div class="two">
+      <label>Priority<select name="priority"><option value="">Normal</option><option value="high">High priority</option></select></label>
+      <label>Tags (comma separated)<input name="tags" placeholder="Alumni, Investment Banking"></label>
+    </div>
+    <div class="chips" id="tag-chips"></div>
     <label>Notes<textarea name="notes" rows="4" placeholder="What you talked about, advice given, what to do next"></textarea></label>
     <div class="actions">
       <button class="btn" value="save" type="submit">Save</button>
@@ -377,7 +389,7 @@
 <script src="vendor/supabase.js?v=36"></script>
 <script src="icons.js?v=36"></script>
 <script src="templates.js?v=36"></script>
-<script src="app.js?v=40"></script>
+<script src="app.js?v=42"></script>
 <script src="recruit.js?v=40"></script>
 <script src="gmail.js?v=36"></script>
 </body>

@@ -101,7 +101,7 @@ function save(key, val) {
   catch (e) { memoryFallback[key] = val; }
 }
 
-const normalize = c => { if (!Array.isArray(c.history)) c.history = []; return c; };
+const normalize = c => { if (!Array.isArray(c.history)) c.history = []; if (!Array.isArray(c.tags)) c.tags = []; return c; };
 const loadGuest = () => { const l = load(KEY_CONTACTS, []); return (Array.isArray(l) ? l : []).map(normalize); };
 
 // Accounts: switched on only when config.js has a Supabase URL and key.
@@ -190,6 +190,24 @@ const STATUSES = ['Emailed', 'Replied', 'Talked', 'Inactive'];
 const TYPES = ['Emailed', 'Replied', 'Call or coffee chat', 'Follow-up sent', 'Note'];
 const TYPE_STATUS = { 'Emailed': 'Emailed', 'Replied': 'Replied', 'Call or coffee chat': 'Talked' };
 const hist = c => (c.history || []).map((e, i) => [e, i]).sort((a, b) => a[0].date.localeCompare(b[0].date) || a[1] - b[1]).map(x => x[0]);
+
+/* ---------- contact helpers: tags and awaiting replies ---------- */
+const PRESET_TAGS = ['Alumni', 'Investment Banking', 'Consulting', 'Venture Capital', 'Recruiter', 'Mentor', 'Referral', 'Met at event'];
+const tagsOf = c => Array.isArray(c.tags) ? c.tags : [];
+const splitTags = s => [...new Set((Array.isArray(s) ? s : String(s || '').split(/[,;]/)).map(x => String(x).trim()).filter(Boolean))];
+const SENT_TYPES = ['Emailed', 'Follow-up sent'];
+const HEARD_TYPES = ['Replied', 'Call or coffee chat'];
+// Date of your latest email or follow-up when nothing (a reply or a chat) is logged after it. Empty if not waiting.
+function awaitingSince(c) {
+  if (c.status === 'Inactive') return '';
+  const es = hist(c);
+  const lastSent = es.filter(e => SENT_TYPES.includes(e.type)).pop();
+  if (!lastSent) return '';
+  return es.some(e => HEARD_TYPES.includes(e.type) && e.date >= lastSent.date) ? '' : lastSent.date;
+}
+const tagRow = c => (tagsOf(c).length || c.priority === 'high')
+  ? h('div', { class: 'tagrow' }, c.priority === 'high' ? h('span', { class: 'tag hi' }, 'High priority') : null, tagsOf(c).map(x => h('span', { class: 'tag t' }, x)))
+  : null;
 
 /* ---------- email generator ---------- */
 const ph = (v, hint) => (v && v.trim()) ? v.trim() : `[${hint}]`;
@@ -469,14 +487,25 @@ let pendingHistory = [];
 cf.status.replaceChildren(...STATUSES.map(s => h('option', { value: s }, s)));
 $('#c-status').append(...STATUSES.map(s => h('option', { value: s }, s)));
 
+const tagChips = $('#tag-chips');
+function drawTagChips() {
+  const cur = splitTags(cf.tags.value);
+  tagChips.replaceChildren(...PRESET_TAGS.map(t => h('button', { class: 'chip' + (cur.includes(t) ? ' on' : ''), type: 'button', onclick: () => {
+    const now = splitTags(cf.tags.value);
+    cf.tags.value = (now.includes(t) ? now.filter(x => x !== t) : [...now, t]).join(', ');
+    drawTagChips();
+  } }, t)));
+}
+cf.tags.addEventListener('input', drawTagChips);
 function openContactDialog(c = {}) {
   cf.reset();
   pendingHistory = c.id ? [] : (c.history || []);
   $('#dlg-title').textContent = c.id ? 'Edit contact' : 'Add contact';
   for (const el of cf.elements) {
     if (!el.name) continue;
-    el.value = c[el.name] ?? (el.name === 'status' ? 'Emailed' : '');
+    el.value = el.name === 'tags' ? tagsOf(c).join(', ') : (c[el.name] ?? (el.name === 'status' ? 'Emailed' : ''));
   }
+  drawTagChips();
   if (!dlg.open) dlg.showModal();
 }
 cf.addEventListener('submit', e => {
@@ -484,6 +513,8 @@ cf.addEventListener('submit', e => {
   const o = {};
   new FormData(cf).forEach((v, k) => { o[k] = String(v).trim(); });
   if (!o.name) return;
+  o.tags = splitTags(o.tags);
+  if (o.priority !== 'high') o.priority = '';
   if (o.id) {
     const i = contacts.findIndex(c => c.id === o.id);
     if (i >= 0) contacts[i] = { ...contacts[i], ...o };
@@ -502,7 +533,7 @@ $('#add-contact').addEventListener('click', () => openContactDialog({ firstConta
 $('#add-contact-2').addEventListener('click', () => openContactDialog({ firstContact: today() }));
 
 /* ---------- contacts view ---------- */
-['c-search', 'c-status', 'c-sort'].forEach(id => $('#' + id).addEventListener('input', renderContacts));
+['c-search', 'c-status', 'c-sort', 'c-tag', 'c-industry', 'c-firm', 'c-priority'].forEach(id => $('#' + id).addEventListener('input', renderContacts));
 
 function safeUrl(u) {
   try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : null; } catch (e) { return null; }
@@ -526,13 +557,34 @@ function contactLinks(c) {
 }
 const joinBar = items => items.flatMap((x, i) => i ? [' | ', x] : [x]);
 
+let cView = 'all';
+const CVIEWS = [['all', 'All contacts'], ['recent', 'Recently contacted'], ['awaiting', 'Awaiting replies'], ['spoken', "People I've spoken with"], ['high', 'High-priority relationships']];
+const CTEST = {
+  all: () => true,
+  recent: c => !!c.lastContact && c.lastContact >= addDays(today(), -14),
+  awaiting: c => !!awaitingSince(c),
+  spoken: c => c.status === 'Talked' || hist(c).some(e => e.type === 'Call or coffee chat'),
+  high: c => c.priority === 'high'
+};
+function fillFilter(id, values, allLabel) {
+  const sel = $('#' + id), cur = sel.value;
+  sel.replaceChildren(h('option', { value: '' }, allLabel), ...values.map(v => h('option', { value: v }, v)));
+  sel.value = values.includes(cur) ? cur : '';
+}
 function renderContacts() {
   const q = $('#c-search').value.trim().toLowerCase();
   const st = $('#c-status').value;
   const sort = $('#c-sort').value;
+  const uniq = f => [...new Set(contacts.map(f).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  fillFilter('c-tag', [...new Set(contacts.flatMap(tagsOf))].sort((a, b) => a.localeCompare(b)), 'All tags');
+  fillFilter('c-industry', uniq(c => c.industry), 'All industries');
+  fillFilter('c-firm', uniq(c => c.firm), 'All firms');
+  const tg = $('#c-tag').value, ind = $('#c-industry').value, fm = $('#c-firm').value, pr = $('#c-priority').value;
+  $('#c-views').replaceChildren(...CVIEWS.map(([k, label]) => h('button', { class: 'chip' + (k === cView ? ' on' : ''), type: 'button', 'aria-pressed': String(k === cView), onclick: () => { cView = k; renderContacts(); } },
+    label, ' ', h('span', { class: 'ct' }, String(contacts.filter(CTEST[k]).length)))));
   const list = contacts.filter(c =>
-    (!st || c.status === st) &&
-    (!q || [c.name, c.firm, c.role, c.industry, c.notes].join(' ').toLowerCase().includes(q)));
+    (!st || c.status === st) && (!tg || tagsOf(c).includes(tg)) && (!ind || c.industry === ind) && (!fm || c.firm === fm) && (!pr || c.priority === pr) && CTEST[cView](c) &&
+    (!q || [c.name, c.firm, c.role, c.industry, c.notes, tagsOf(c).join(' ')].join(' ').toLowerCase().includes(q)));
   list.sort((a, b) => {
     if (sort === 'name') return (a.name || '').localeCompare(b.name || '');
     if (sort === 'recent') return (b.lastContact || '').localeCompare(a.lastContact || '');
@@ -541,6 +593,8 @@ function renderContacts() {
   $('#c-empty').hidden = contacts.length > 0;
   $('#c-table').closest('.card').hidden = contacts.length === 0;
   $('.filters').hidden = contacts.length === 0;
+  $('.filters2').hidden = contacts.length === 0;
+  $('#c-views').hidden = contacts.length === 0;
   $('#c-count').textContent = contacts.length
     ? (list.length === contacts.length ? `${contacts.length} contact${contacts.length === 1 ? '' : 's'}` : `Showing ${list.length} of ${contacts.length} contacts`)
     : '';
@@ -549,7 +603,7 @@ function renderContacts() {
     const reach = contactLinks(c);
     return h('tr', {},
       h('td', {}, h('div', { class: 'cname' }, h('span', { class: 'ava' }, initials(c.name)),
-        h('div', {}, h('div', {}, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name)), h('div', { class: 'sub' }, c.industry || '')))),
+        h('div', {}, h('div', {}, h('a', { href: '#/contact/' + encodeURIComponent(c.id) }, c.name)), h('div', { class: 'sub' }, c.industry || ''), tagRow(c)))),
       h('td', {}, h('div', {}, c.firm || ''), h('div', { class: 'sub' }, c.role || ''),
         reach.length ? h('div', { class: 'sub' }, joinBar(reach)) : null),
       h('td', {}, statusTag(c)),
@@ -569,7 +623,7 @@ function renderContacts() {
 }
 
 /* CSV (the timeline travels in one "history" column as JSON) */
-const CSV_FIELDS = ['name', 'firm', 'role', 'industry', 'email', 'phone', 'linkedin', 'status', 'firstContact', 'lastContact', 'nextFollowUp', 'notes', 'history'];
+const CSV_FIELDS = ['name', 'firm', 'role', 'industry', 'email', 'phone', 'linkedin', 'status', 'firstContact', 'lastContact', 'nextFollowUp', 'notes', 'priority', 'tags', 'history'];
 function csvCell(v) {
   let s = String(v ?? '');
   if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // stops spreadsheet formulas from running
@@ -578,7 +632,7 @@ function csvCell(v) {
 function toCsv() {
   const rowOf = c => CSV_FIELDS.map(f => csvCell(f === 'history'
     ? (c.history && c.history.length ? JSON.stringify(c.history.map(({ date, type, text }) => ({ date, type, text }))) : '')
-    : c[f])).join(',');
+    : f === 'tags' ? tagsOf(c).join('; ') : c[f])).join(',');
   return [CSV_FIELDS.join(','), ...contacts.map(rowOf)].join('\r\n');
 }
 function parseCsv(text) {
@@ -626,6 +680,8 @@ $('#import-csv').addEventListener('change', async e => {
     const c = {};
     head.forEach((k, i) => { if (CSV_FIELDS.includes(k)) c[k] = (r[i] || '').replace(/^'(?=[=+\-@])/, '').trim(); });
     if (!c.name) continue;
+    c.tags = splitTags(c.tags);
+    if (c.priority !== 'high') c.priority = '';
     if (!STATUSES.includes(c.status)) c.status = 'Emailed';
     c.history = parseHistory(c.history);
     c.id = uid();
