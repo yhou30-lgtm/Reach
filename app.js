@@ -316,12 +316,13 @@ function emptyState(iconName, title, text, ...actions) {
 const writeBtn = label => h('a', { class: 'btn sm', href: '#/writer' }, icon('pen-line'), label);
 
 /* ---------- routing ---------- */
-const VIEWS = ['home', 'dashboard', 'writer', 'contacts', 'profile', 'followups', 'account', 'settings', 'privacy', 'recruit'];
+const VIEWS = ['home', 'dashboard', 'writer', 'contacts', 'profile', 'followups', 'account', 'settings', 'privacy', 'recruit', 'contactpage'];
 function where() {
   const parts = location.hash.replace(/^#\/?/, '').split('/');
   let name = parts[0] || 'home';
   let arg = null;
-  if (name === 'contact') { name = 'profile'; arg = decodeURIComponent(parts[1] || ''); }
+  if (name === 'contact' && !parts[1]) name = 'contactpage';
+  else if (name === 'contact') { name = 'profile'; arg = decodeURIComponent(parts[1] || ''); }
   if (name === 'templates') { name = 'writer'; history.replaceState(null, '', '#/writer'); }
   if (name === 'recruit') arg = parts.slice(1).join('/');
   if (!VIEWS.includes(name)) name = 'home';
